@@ -333,6 +333,15 @@ const placeAirStack = ({ blocks, clearNeighbors, height, lx, lz, plant, surfaceY
 
 type KelpStackOptions = Omit<AirStackOptions, 'clearNeighbors' | 'plant'>
 
+const hasKelpClearance = (blocks: Uint16Array, lx: number, y: number, lz: number): boolean => {
+  for (let above = ABOVE_SURFACE_OFFSET; above <= KELP_SURFACE_CLEARANCE; above += ABOVE_SURFACE_OFFSET) {
+    if (readLocalBlock(blocks, lx, y + above, lz) !== BLOCK.WATER) {
+      return false
+    }
+  }
+  return true
+}
+
 // Kelp stops at the first non-water cell, and every cell it takes needs
 // KELP_SURFACE_CLEARANCE water cells above it so a stalk never breaches the surface.
 const placeKelpStack = ({ blocks, height, lx, lz, surfaceY }: KelpStackOptions): number => {
@@ -341,15 +350,7 @@ const placeKelpStack = ({ blocks, height, lx, lz, surfaceY }: KelpStackOptions):
   for (let offset = ABOVE_SURFACE_OFFSET; offset <= height; offset += ABOVE_SURFACE_OFFSET) {
     const y = surfaceY + offset
 
-    if (!isValidY(y) || readLocalBlock(blocks, lx, y, lz) !== BLOCK.WATER) {
-      break
-    }
-
-    let clear = true
-    for (let above = ABOVE_SURFACE_OFFSET; above <= KELP_SURFACE_CLEARANCE; above += ABOVE_SURFACE_OFFSET) {
-      clear = clear && readLocalBlock(blocks, lx, y + above, lz) === BLOCK.WATER
-    }
-    if (!clear) {
+    if (!isValidY(y) || readLocalBlock(blocks, lx, y, lz) !== BLOCK.WATER || !hasKelpClearance(blocks, lx, y, lz)) {
       break
     }
 
