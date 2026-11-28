@@ -1070,10 +1070,16 @@ const CHUNK_STRUCT_V3_BASE: Schema.Codec<ChunkStructV3Type, {
 })
 
 const validateV3BlockStates = (chunk: ChunkStructV3Type): Schema.FilterOutput => {
+  const validatedCodesByBlockId = new Map<number, Set<number | undefined>>()
   for (const [cellIndex, blockIdValue] of chunk.blocks.entries()) {
-    const decoded = decodeBlockState(BlockId(blockIdValue), chunk.blockStates[cellIndex])
-    if (Result.isFailure(decoded)) {
-      return `invalid block state at cell ${String(cellIndex)}: ${decoded.failure.reason}`
+    const stateCode = chunk.blockStates[cellIndex]
+    const validatedCodes = validatedCodesByBlockId.get(blockIdValue) ?? new Set<number | undefined>()
+    if (!validatedCodes.has(stateCode)) {
+      const decoded = decodeBlockState(BlockId(blockIdValue), stateCode)
+      if (Result.isFailure(decoded)) {
+        return `invalid block state at cell ${String(cellIndex)}: ${decoded.failure.reason}`
+      }
+      validatedCodesByBlockId.set(blockIdValue, validatedCodes.add(stateCode))
     }
   }
   return true

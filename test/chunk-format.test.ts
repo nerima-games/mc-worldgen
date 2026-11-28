@@ -1026,15 +1026,25 @@ describe('v3 block states are validated against each cell block id', () => {
   it.effect('CF-22: reserved state codes at and beyond the first invalid code fail with a typed save error', () =>
     Effect.gen(function* () {
       const blockBytes = Buffer.from(ENCODED.blocks, 'base64')
-      new DataView(blockBytes.buffer, blockBytes.byteOffset, blockBytes.byteLength).setUint16(0, AIR_BLOCK_ID, true)
+      const blockView = new DataView(blockBytes.buffer, blockBytes.byteOffset, blockBytes.byteLength)
+      blockView.setUint16(0, AIR_BLOCK_ID, true)
+      blockView.setUint16(2, AIR_BLOCK_ID, true)
 
       for (const invalidCode of [1, 0xffff_ffff]) {
         const stateBytes = Buffer.from(ENCODED.blockStates, 'base64')
-        new DataView(stateBytes.buffer, stateBytes.byteOffset, stateBytes.byteLength).setUint32(0, invalidCode, true)
+        const stateView = new DataView(stateBytes.buffer, stateBytes.byteOffset, stateBytes.byteLength)
+        stateView.setUint32(0, 0, true)
+        stateView.setUint32(4, invalidCode, true)
         const blocks = Uint16Array.from(FIXTURE.blocks)
         blocks[0] = AIR_BLOCK_ID
+        blocks[1] = AIR_BLOCK_ID
         const blockStates = Uint32Array.from(FIXTURE.blockStates)
-        blockStates[0] = invalidCode
+        blockStates[0] = 0
+        blockStates[1] = invalidCode
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const encoded = Schema.encodeUnknownResult(CHUNK_SCHEMA)({ ...FIXTURE, blocks, blockStates })
+          expect(Result.isFailure(encoded)).toBe(true)
+        }
         const integrity = chunkIntegrityMetadataFor({
           biomes: FIXTURE.biomes,
           blockStates,
@@ -1044,15 +1054,17 @@ describe('v3 block states are validated against each cell block id', () => {
           naturalStructureIds: [],
           naturalStructureMarkers: [],
         })
-        const outcome = yield* decodeOutcome(envelopeWith({
-          blocks: blockBytes.toString('base64'),
-          blockStates: stateBytes.toString('base64'),
-          integrity,
-        }))
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const outcome = yield* decodeOutcome(envelopeWith({
+            blocks: blockBytes.toString('base64'),
+            blockStates: stateBytes.toString('base64'),
+            integrity,
+          }))
 
-        expect(outcome._tag).toBe('Refused')
-        expect(outcome.detail).toContain('SaveDecodeError')
-        expect(outcome.cause).toContain('reserved-code')
+          expect(outcome._tag).toBe('Refused')
+          expect(outcome.detail).toContain('SaveDecodeError')
+          expect(outcome.cause).toContain('reserved-code')
+        }
       }
     }),
   )
