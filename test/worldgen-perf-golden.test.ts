@@ -97,7 +97,7 @@ const MOUNTAIN_BIOMES: ReadonlySet<string> = new Set([
 ])
 
 const committed = JSON.parse(
-  readFileSync(fileURLToPath(new URL('./fixtures/worldgen-perf-v0.9.0.json', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('./fixtures/worldgen-perf-baseline.json', import.meta.url)), 'utf8'),
 ) as GoldenFile
 
 const canonicalJson = (value: unknown): string => {
@@ -225,7 +225,7 @@ const expectedEntryCoordinates = EXPECTED_SEEDS.flatMap((seed) =>
   EXPECTED_COORDINATES.map(({ category, cx, cz }) => ({ category, coord: { cx, cz }, seed })),
 )
 
-describe('the v0.9.0 worldgen performance baseline', () => {
+describe('the worldgen performance baseline', () => {
   it.effect('pins output hashes for a fixed three-seed, nine-coordinate matrix', () =>
     Effect.sync(() => {
       expect(committed.schemaVersion).toBe(1)

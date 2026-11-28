@@ -1,0 +1,819 @@
+{
+  "coverageBySeed": [
+    {
+      "seed": 1,
+      "chunksWithCaveBandAir": 9,
+      "chunksWithMountainBiomes": 0,
+      "chunksWithNaturalStructureData": 1,
+      "chunksWithWaterFloorCaveBand": 1,
+      "chunksWithWater": 2,
+      "chunksWithSurface": 9
+    },
+    {
+      "seed": 20260726,
+      "chunksWithCaveBandAir": 9,
+      "chunksWithMountainBiomes": 1,
+      "chunksWithNaturalStructureData": 0,
+      "chunksWithWaterFloorCaveBand": 4,
+      "chunksWithWater": 5,
+      "chunksWithSurface": 9
+    },
+    {
+      "seed": 4242,
+      "chunksWithCaveBandAir": 9,
+      "chunksWithMountainBiomes": 0,
+      "chunksWithNaturalStructureData": 0,
+      "chunksWithWaterFloorCaveBand": 5,
+      "chunksWithWater": 6,
+      "chunksWithSurface": 9
+    }
+  ],
+  "coordinates": [
+    {
+      "category": "surface",
+      "cx": 5,
+      "cz": 7
+    },
+    {
+      "category": "cave",
+      "cx": 11,
+      "cz": 3
+    },
+    {
+      "category": "cave",
+      "cx": 5,
+      "cz": -6
+    },
+    {
+      "category": "water-bottom",
+      "cx": 4,
+      "cz": 9
+    },
+    {
+      "category": "water-bottom",
+      "cx": -8,
+      "cz": 8
+    },
+    {
+      "category": "structure",
+      "cx": -37,
+      "cz": 92
+    },
+    {
+      "category": "mountain",
+      "cx": -192,
+      "cz": -256
+    },
+    {
+      "category": "mountain",
+      "cx": 48,
+      "cz": -256
+    },
+    {
+      "category": "mountain",
+      "cx": 88,
+      "cz": -256
+    }
+  ],
+  "entries": [
+    {
+      "category": "surface",
+      "coord": {
+        "cx": 5,
+        "cz": 7
+      },
+      "coverage": {
+        "caveBandAir": 7757,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 76,
+        "surfaceYMin": 54,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "276db7b59056f800cc23593bbf7960f8b701383faffbe03b53400f1ac3383136",
+        "biomesSha256": "d8f880dc45db4c31d2cf0688aa2fd1f0ee6ee3fbea829c66565ce42cebb39314",
+        "chunkFormatV3PayloadSha256": "587258bde702f5774962e335a16f6cc9761647c5ae18f1187961f70b461c9e83",
+        "integrityMetadataSha256": "053b592d8967fd057abf670983c53b8283fe5b06330b748d6bad857001135a9b",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "cave",
+      "coord": {
+        "cx": 11,
+        "cz": 3
+      },
+      "coverage": {
+        "caveBandAir": 2680,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 85,
+        "surfaceYMin": 74,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "858d70344454cdd142781dda6d6c5b515e7484e1785202fb900934305b0e8339",
+        "biomesSha256": "98f2ea8463933debe96f94791bf0494a55c9fc50d768ad7d1a646c136bb25f73",
+        "chunkFormatV3PayloadSha256": "6e05f20c884b3f6bd79b00fef670057f2d33a8b8c5793c1f2bea91bee94773e4",
+        "integrityMetadataSha256": "270403cb4e69ea6aa536c9ade16764a20f8b41fc4706e84d01e2e1ce0dbbd887",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "cave",
+      "coord": {
+        "cx": 5,
+        "cz": -6
+      },
+      "coverage": {
+        "caveBandAir": 2743,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 61,
+        "surfaceYMin": 46,
+        "waterBlocks": 2154,
+        "waterFloorCaveBandColumns": 186
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "1a01c33322af20837c72751e3d2eb4cefdc9388a1715ca06b1804fd63d2bb660",
+        "biomesSha256": "354cdc7197f3d6b012f3915f5161aa7030e00e2926f686eb1be0257236943b0a",
+        "chunkFormatV3PayloadSha256": "19b468f6fc59876947f01d7dceacf81a4f7b9c39a643d76daa2da339bc3726a0",
+        "integrityMetadataSha256": "090116d2a8797fb311e470871d63a4ee6caecb9a6a3db72975b49323e2a6ba34",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "water-bottom",
+      "coord": {
+        "cx": 4,
+        "cz": 9
+      },
+      "coverage": {
+        "caveBandAir": 371,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 77,
+        "surfaceYMin": 75,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "640e2c2173b9ae53f94fd71aa913c52ad6b5afe3c5477414e19577e71f380868",
+        "biomesSha256": "354cdc7197f3d6b012f3915f5161aa7030e00e2926f686eb1be0257236943b0a",
+        "chunkFormatV3PayloadSha256": "6d645a0225368dbf187c3d6770505530be6b6d6f69c95ec268906dc955e9cffd",
+        "integrityMetadataSha256": "ca9c87a7d3951e6210d163ebdcf6f4d1f1c57e845cbccebb469eed2d465bc4ee",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "water-bottom",
+      "coord": {
+        "cx": -8,
+        "cz": 8
+      },
+      "coverage": {
+        "caveBandAir": 4864,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 80,
+        "surfaceYMin": 75,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "38b116f317108b5941d1e1a2ffcc6f43faec94ddc1fbd5c53453bf9434d456f0",
+        "biomesSha256": "ef832d2a3f2f94f4339ec487e877917cbfcb51e7ac26606e362e0d469c798e62",
+        "chunkFormatV3PayloadSha256": "5f537642274014fc34b34bd918466f2b9c669e1fcab8e000f23bf377b6861d08",
+        "integrityMetadataSha256": "3f82033ab944662495221562471149eb038f211931902ca78e6a1950b2f81bc3",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "structure",
+      "coord": {
+        "cx": -37,
+        "cz": 92
+      },
+      "coverage": {
+        "caveBandAir": 4200,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 1,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 73,
+        "surfaceYMin": 68,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "de0cb83cc63c97096acb8c827b8bf9e3a2369011de3cc884565d9bdbb121716c",
+        "biomesSha256": "254bf3b185c887466a5efe5c39776f2278acf660f5517bfd35274e3737a79755",
+        "chunkFormatV3PayloadSha256": "1249206fdda244bddf483c49355ef2cb32050e2c76221355e41f931468cb4dc9",
+        "integrityMetadataSha256": "1c77c2dda607a1189e92dea17392699ff563a4a6fe2f6b90317cf4145637ca3e",
+        "naturalStructuresSha256": "0ff295e812ba89922b1da54a563324b09d3fac37bd296fa55f5ff238660f3357"
+      },
+      "seed": 1
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": -192,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 5406,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 106,
+        "surfaceYMin": 59,
+        "waterBlocks": 24,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "81c35bc283c1a272f8c11a8f17c97a3a140e2c6fc20e1863ca838a5a5d3bcf0d",
+        "biomesSha256": "42f73b11a0cd1d4b4a6ab404756f89a35758246af1332f33e2af92329b66f012",
+        "chunkFormatV3PayloadSha256": "c1053668b630a37bb24b22f7031155bee766db61dc73545822eb59456e13b1f6",
+        "integrityMetadataSha256": "508a3d67578a2455f80b2421fa7867b194c714154e123f63078f9bebff5bba9d",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": 48,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 449,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 89,
+        "surfaceYMin": 73,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "dead4377f4614827cdc6a2601a3f1d6ab15cc1b57284f118324dd54d5e621d03",
+        "biomesSha256": "18b8c7738ef2e9d920efb86faf3ea86e30fb6ad1043b1195642dea6e54a50401",
+        "chunkFormatV3PayloadSha256": "4e1caf3c8f0ab8a731f6305f07ca08a12ac3fa3157118f2dd9ed9e9ded04a5be",
+        "integrityMetadataSha256": "14ea06ace4546639a70d8008126618d3b2850ee28f77dcbd779b5ccbb95d5f41",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": 88,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 6209,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 81,
+        "surfaceYMin": 75,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "657bb4b9cc84a3e6f43904c1673a01e8c347a729c3a333c35811900413eecd5f",
+        "biomesSha256": "ef832d2a3f2f94f4339ec487e877917cbfcb51e7ac26606e362e0d469c798e62",
+        "chunkFormatV3PayloadSha256": "718a9bf68656f9232d2a89cd69434a56d7a1695e67535bd77464453acfa2797c",
+        "integrityMetadataSha256": "77108fa9687bc0ece3503a9ce7d47acc3126c4b0963c6f62c1212c54eeede965",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 1
+    },
+    {
+      "category": "surface",
+      "coord": {
+        "cx": 5,
+        "cz": 7
+      },
+      "coverage": {
+        "caveBandAir": 8195,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 76,
+        "surfaceYMin": 60,
+        "waterBlocks": 16,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "7244f78edfd7e878680b1e92e117234f533709ab5ae8395a9c618d88661c704a",
+        "biomesSha256": "5e8f3fe659cc868bb96bfb97546a832e7a43955c745e69ca8727e44c47efab91",
+        "chunkFormatV3PayloadSha256": "a85a501cca7f8bd66624b17058f4f68a7f5719a998b149e4692c6ebed4cb29eb",
+        "integrityMetadataSha256": "7280f2bf7515c3a1182698815c12046e1834bef326d006bcb67ea89f9facfa7c",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "cave",
+      "coord": {
+        "cx": 11,
+        "cz": 3
+      },
+      "coverage": {
+        "caveBandAir": 7077,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 86,
+        "surfaceYMin": 82,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "bc0bd5bd17e45a2bc5df64e010b71379e46e388a0327887f2aa520995900f02d",
+        "biomesSha256": "ef832d2a3f2f94f4339ec487e877917cbfcb51e7ac26606e362e0d469c798e62",
+        "chunkFormatV3PayloadSha256": "08b2336909c1ce56264ab1c7e9a5a4a93bb86afba2f7a54e32e84ef908be560c",
+        "integrityMetadataSha256": "2f157e888f7ffda47748066c55876169ef8e77d402ed610603a6127b0022be90",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "cave",
+      "coord": {
+        "cx": 5,
+        "cz": -6
+      },
+      "coverage": {
+        "caveBandAir": 8929,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 85,
+        "surfaceYMin": 67,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "cc3d94b4a8c361d1272e3283900a94a73c597efe9d722a0ae2348cdaa8cf9679",
+        "biomesSha256": "7040fd9dd3dd60b1f6e310bd0ec8f1e48fe65289b426d22034d9d6aa9bc1dd67",
+        "chunkFormatV3PayloadSha256": "0c161329b010ac1274699a261a83a28bd1c8058c21fbc54fcc99ba76abc45ccd",
+        "integrityMetadataSha256": "f5d7b651f1870b1cd112edd1216c22f6324344b5995c35686b86a47cc3fd93f8",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "water-bottom",
+      "coord": {
+        "cx": 4,
+        "cz": 9
+      },
+      "coverage": {
+        "caveBandAir": 4990,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 81,
+        "surfaceYMin": 72,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "71b8705117af9ded7a0d087ebf533055234c94145ace7ec2772527fe4de08fc6",
+        "biomesSha256": "7c0fcb8af8e4e03840f218f9b6cee6004d480057d3a9a82ec2ab8b3240ff9140",
+        "chunkFormatV3PayloadSha256": "05cf05b4ecc48d9dfea4c6bc0728231f42cdb32a326ee7590da4ebdc72d352dd",
+        "integrityMetadataSha256": "2bc26a4d689601656f540702ee13da02ad3abda34aeeb575b7f95134504c3426",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "water-bottom",
+      "coord": {
+        "cx": -8,
+        "cz": 8
+      },
+      "coverage": {
+        "caveBandAir": 3577,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 49,
+        "surfaceYMin": 37,
+        "waterBlocks": 5680,
+        "waterFloorCaveBandColumns": 256
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "a3ef2fe78d46cf430700b0acba60f03b1480438ac28cd526579ba7f687316edc",
+        "biomesSha256": "64e49dfa428238d5e06a67a6c60f819689064327643ceb1194b5b42a3045a879",
+        "chunkFormatV3PayloadSha256": "e3e2c2d37124cc2e9981e02064ea1d868159dc2f3eec83c3e41fab88022a991e",
+        "integrityMetadataSha256": "28e2ac325e090ca87a81b8172ba34e1509cf23d8d4cef28de7db18d059c4eda2",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "structure",
+      "coord": {
+        "cx": -37,
+        "cz": 92
+      },
+      "coverage": {
+        "caveBandAir": 4818,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 61,
+        "surfaceYMin": 50,
+        "waterBlocks": 1270,
+        "waterFloorCaveBandColumns": 92
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "153203198a4c50b98d0ee3e16e83034e68c942687f020fc7474d6e0552428ca3",
+        "biomesSha256": "5a2d90af326bb2872247b84bc08ed81bb6b444ef441c68861821d4b51eb29d9d",
+        "chunkFormatV3PayloadSha256": "b3369994dd107abcef93dc265cfdf1d7f4931c5ac37209721f003a6c91fbe36f",
+        "integrityMetadataSha256": "1270b0bff218601c2a26575f4629a11026bdc49862e7340eec03e4e16acaedbd",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": -192,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 5019,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 61,
+        "surfaceYMin": 50,
+        "waterBlocks": 2117,
+        "waterFloorCaveBandColumns": 231
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "d985b7dc4dbd82055fb51fae1f9a006b6ff95777f46b0bef65ed1c0d7ee4bebf",
+        "biomesSha256": "3e072c53e11e3a79b3d28fd9ce575bb3c53f4cb9b77aa96a929495b610bc8936",
+        "chunkFormatV3PayloadSha256": "15782ce4d676cf877bd30450ad1ca6085b7fe5d3295724052cf50b4cea86caea",
+        "integrityMetadataSha256": "17f005442584640332b80afae6756df87f7c1f2aa8c83e2d21c6db5de3b28173",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": 48,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 3285,
+        "mountainBiomeColumns": 256,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 84,
+        "surfaceYMin": 73,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "41907a3f3104cef057f5ef935d52e82ce4df02294b870b627823b1a2913b15f3",
+        "biomesSha256": "f00a12eefb2b7b863b1fc229ac4809ec9e96d652c4069f75038f9a45de17014a",
+        "chunkFormatV3PayloadSha256": "a63849c398f537361155b47f82f3a42a6b2f6427039b082d02afb57459386b99",
+        "integrityMetadataSha256": "53bdb4f24ec224c9bf04788abc9157457a28d18dfa61aa6ef784a06a654df38c",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": 88,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 1226,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 50,
+        "surfaceYMin": 34,
+        "waterBlocks": 6188,
+        "waterFloorCaveBandColumns": 256
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "9bc50c6da7588a1b70e6e5d63bee3fdca30abbf06e7b389617db3c845cd1e3aa",
+        "biomesSha256": "354cdc7197f3d6b012f3915f5161aa7030e00e2926f686eb1be0257236943b0a",
+        "chunkFormatV3PayloadSha256": "b3162ef3b19b1c4fb0dc7866106d4c17af6c2c7af66494b18e14c78234a994ea",
+        "integrityMetadataSha256": "39a7dfc36d9f29b97d9321a08cd40e3cea808bdd760b6a831f2f1da165f2582f",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 20260726
+    },
+    {
+      "category": "surface",
+      "coord": {
+        "cx": 5,
+        "cz": 7
+      },
+      "coverage": {
+        "caveBandAir": 1486,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 52,
+        "surfaceYMin": 38,
+        "waterBlocks": 5211,
+        "waterFloorCaveBandColumns": 256
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "46af6f513264d6ae3b2e1c0ff4cab379b5e7230e356ed2f52bd45a09e24e5111",
+        "biomesSha256": "a50e9cbe274a72555dc1a3d801f889a5929cd020d8f02334927f5bd402da3ccc",
+        "chunkFormatV3PayloadSha256": "e54f4a6dfabfefb27df6bf9543899c1d1639570888b17f97b773b130d8664bae",
+        "integrityMetadataSha256": "3bfa8956ed31b9a049673ee772d1d94f7dfac3f80fb807b4a802ac3941bcfeba",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "cave",
+      "coord": {
+        "cx": 11,
+        "cz": 3
+      },
+      "coverage": {
+        "caveBandAir": 679,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 50,
+        "surfaceYMin": 40,
+        "waterBlocks": 5113,
+        "waterFloorCaveBandColumns": 256
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "563e057112104c2190b46e4c1954018ca9c51f98c5e28db66befdd1fb6b8f808",
+        "biomesSha256": "b27376fc5a2108a79282f3c7eac74a7a9b56702c7e6b52e0a642355063171c99",
+        "chunkFormatV3PayloadSha256": "4faa1cffb59724eb11bad5f7e3437debbb68840f43aa906058e7a75ac4cc42d0",
+        "integrityMetadataSha256": "6fac9832f5e8e6d2eff669bb1b75eb5bc47417a1b91a84eba966ca3bb9d11c3f",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "cave",
+      "coord": {
+        "cx": 5,
+        "cz": -6
+      },
+      "coverage": {
+        "caveBandAir": 3237,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 46,
+        "surfaceYMin": 35,
+        "waterBlocks": 6282,
+        "waterFloorCaveBandColumns": 256
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "a43557cd052156ad7b3ec39428cb117376173087a77c32d2dcf0c991a4709fa5",
+        "biomesSha256": "b27376fc5a2108a79282f3c7eac74a7a9b56702c7e6b52e0a642355063171c99",
+        "chunkFormatV3PayloadSha256": "e34ab42008dca907ea3834f916ca2d5275501cf040362ba7e0586d5650ac4184",
+        "integrityMetadataSha256": "7f451485ea6a8c71c4869b2c87fe9d09cbb2555924f69e0b545ee73fc8db3242",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "water-bottom",
+      "coord": {
+        "cx": 4,
+        "cz": 9
+      },
+      "coverage": {
+        "caveBandAir": 2872,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 61,
+        "surfaceYMin": 54,
+        "waterBlocks": 1619,
+        "waterFloorCaveBandColumns": 206
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "ae58286d3fc6c73833a75356bb814218851069b1e8afc78285cce25e245ab167",
+        "biomesSha256": "354cdc7197f3d6b012f3915f5161aa7030e00e2926f686eb1be0257236943b0a",
+        "chunkFormatV3PayloadSha256": "e90d87a7edd361763e1fc744b68e50a08c1b2c36aeefbae8f184c7a5918e0b26",
+        "integrityMetadataSha256": "9aaee3af5f125cdc7deb5233fe0d8fc1f6a0d4a24fe04f50832cde1331d06ece",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "water-bottom",
+      "coord": {
+        "cx": -8,
+        "cz": 8
+      },
+      "coverage": {
+        "caveBandAir": 3165,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 61,
+        "surfaceYMin": 59,
+        "waterBlocks": 641,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "612cbec735b33e3a2ae016d2eadffb99a0ce18952596572fc519035e0a5a67de",
+        "biomesSha256": "ada0e219116433cfb6e32dc27f2a567c36ca6403a12dadb5d8834e37f0d3634b",
+        "chunkFormatV3PayloadSha256": "e1cf5735c37b37a8831a9490c3530b64a9068c5a058f31dd1533758c435f9eb7",
+        "integrityMetadataSha256": "478feea98895a2e39b2dccb324270ef4bad909a1f3de02ae3c1fd35aad785c3f",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "structure",
+      "coord": {
+        "cx": -37,
+        "cz": 92
+      },
+      "coverage": {
+        "caveBandAir": 1736,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 78,
+        "surfaceYMin": 71,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "2385dc3acbc7010220c4bee0b6e2c2f11e5d352ab44fe8b542968970c3083658",
+        "biomesSha256": "c8cdccc2f22bb001a488b45697862e2b8177ce87da772831a333f081b3d90582",
+        "chunkFormatV3PayloadSha256": "97a4991c7088b2bd12fc38fd514e000b5551a8da53895f6c969dc69f1806001b",
+        "integrityMetadataSha256": "ec149582fced59edd52829d2756a2a4398799c5b993a3e9e87ff3ceea885bb5e",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": -192,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 4857,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 89,
+        "surfaceYMin": 84,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "54217b4304f2f42fd84a7c86f42396c75bed68865136f82ab26f3f586cdcfe4c",
+        "biomesSha256": "ef832d2a3f2f94f4339ec487e877917cbfcb51e7ac26606e362e0d469c798e62",
+        "chunkFormatV3PayloadSha256": "4dfa46dfb03b4029986179bab30d4c56dd99b347ef9533ab69fbd3de4dc5dfcb",
+        "integrityMetadataSha256": "0df28a162a89b13dcbd4f7154fa1fdf93884a0cf0906672f025d360915128e59",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": 48,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 89,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 90,
+        "surfaceYMin": 78,
+        "waterBlocks": 0,
+        "waterFloorCaveBandColumns": 0
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "15f08f58367134b3827c714da25b718216119dc50db92b631ecf7f96e43ac696",
+        "biomesSha256": "c60598b3fab0520d4a6d9283c31dbcbcfd8ad5a2c6c888648350a46e63d85462",
+        "chunkFormatV3PayloadSha256": "3d9c5aba4a0a0a00d0d5543870bd7c62ba92fc04754a8d3f9cefd90dfb327dc3",
+        "integrityMetadataSha256": "b058e0f976a6ad754988085e4a578c0fea25f4d50afc446c62c979c2033bc6df",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    },
+    {
+      "category": "mountain",
+      "coord": {
+        "cx": 88,
+        "cz": -256
+      },
+      "coverage": {
+        "caveBandAir": 1837,
+        "mountainBiomeColumns": 0,
+        "naturalStructureIds": 0,
+        "naturalStructureMarkers": 0,
+        "surfaceColumns": 256,
+        "surfaceYMax": 60,
+        "surfaceYMin": 47,
+        "waterBlocks": 3075,
+        "waterFloorCaveBandColumns": 248
+      },
+      "hashes": {
+        "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+        "blocksSha256": "bdc33112b2df04ebf4845be2cd9049b9cea8bab93a33483127f784a673a6f164",
+        "biomesSha256": "b27376fc5a2108a79282f3c7eac74a7a9b56702c7e6b52e0a642355063171c99",
+        "chunkFormatV3PayloadSha256": "65bf82453ebe11d8e31e39a092b0a811d117824419066b1e5f59599a19c471c0",
+        "integrityMetadataSha256": "40ab16cbccd8b3df0f69f07b5b360565dc6c8aa57acc54bc98ef0ec7d577b885",
+        "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
+      },
+      "seed": 4242
+    }
+  ],
+  "hashContract": {
+    "binary": "SHA-256 over chunk-format packed bytes (blocks v2 and block states v3, little-endian)",
+    "json": "SHA-256 over UTF-8 canonical JSON with lexicographically sorted object keys and original array order"
+  },
+  "schemaVersion": 1,
+  "seeds": [
+    1,
+    20260726,
+    4242
+  ]
+}

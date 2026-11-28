@@ -16,7 +16,8 @@
  * changed. Rewriting the file and printing nothing is how a golden becomes a
  * rubber stamp.
  */
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { readFile, mkdir } from 'node:fs/promises'
+import { atomicWrite } from './atomic-write'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -101,7 +102,7 @@ export const main = async (): Promise<number> => {
   }
 
   await mkdir(path.dirname(absolute), { recursive: true })
-  await writeFile(absolute, renderGoldenFile(next), 'utf8')
+  atomicWrite(absolute, renderGoldenFile(next))
 
   console.log(`goldens: wrote ${GOLDEN_FILE_PATH} — ${String(next.entries.length)} entries, seed ${String(next.seed)}`)
   console.log(lines.join('\n'))

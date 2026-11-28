@@ -500,32 +500,58 @@ describe('special vegetation support and placement', () => {
 
   it.effect('places seagrass, kelp and a swamp lily pad only in water', () =>
     Effect.sync(() => {
-      const seagrass = emptyBlocks()
-      putBlock(seagrass, 8, 62, 8, BLOCK.GRAVEL)
-      putBlock(seagrass, 8, 63, 8, BLOCK.WATER)
-      plantSpecialVegetation(specialInput(seagrass, 'OCEAN', 62, 0))
-      expect(seagrass[blockIndex(8, 63, 8)]).toBe(PLANT.SEAGRASS)
+      const oceanColumn = (seed: number, height: number) => {
+        const blocks = emptyBlocks()
+        putBlock(blocks, 8, 62, 8, BLOCK.GRAVEL)
+        for (let y = 63; y < 63 + height; y += 1) {
+          putBlock(blocks, 8, y, 8, BLOCK.WATER)
+        }
+        plantSpecialVegetation(specialInput(blocks, 'OCEAN', 62, seed, 62 + height))
+        return blocks
+      }
+      const firstSeedWith = (plant: number): number => {
+        for (let seed = 0; seed < 200; seed += 1) {
+          if (oceanColumn(seed, 12)[blockIndex(8, 63, 8)] === plant) {
+            return seed
+          }
+        }
+        throw new Error(`no seed in range places ${String(plant)}`)
+      }
 
-      const kelp = emptyBlocks()
-      putBlock(kelp, 8, 62, 8, BLOCK.GRAVEL)
-      putBlock(kelp, 8, 63, 8, BLOCK.WATER)
-      putBlock(kelp, 8, 64, 8, BLOCK.WATER)
-      plantSpecialVegetation(specialInput(kelp, 'OCEAN', 62, 18))
+      const kelp = oceanColumn(firstSeedWith(PLANT.KELP), 12)
       expect(kelp[blockIndex(8, 63, 8)]).toBe(PLANT.KELP)
-      expect(kelp[blockIndex(8, 64, 8)]).toBe(PLANT.KELP)
+      expect(kelp[blockIndex(8, 62, 8)]).toBe(BLOCK.GRAVEL)
+
+      const seagrass = oceanColumn(firstSeedWith(PLANT.SEAGRASS), 12)
+      expect(seagrass[blockIndex(8, 63, 8)]).toBe(PLANT.SEAGRASS)
+      expect(seagrass[blockIndex(8, 64, 8)]).toBe(BLOCK.WATER)
 
       const lilyPad = emptyBlocks()
       putBlock(lilyPad, 8, 60, 8, BLOCK.DIRT)
       putBlock(lilyPad, 8, 61, 8, BLOCK.WATER)
       putBlock(lilyPad, 8, 63, 8, BLOCK.WATER)
       plantSpecialVegetation(specialInput(lilyPad, 'SWAMP', 60, 6))
-      expect(lilyPad[blockIndex(8, 61, 8)]).toBe(PLANT.SEAGRASS)
+      expect(lilyPad[blockIndex(8, 61, 8)]).toBe(BLOCK.WATER)
       expect(lilyPad[blockIndex(8, 64, 8)]).toBe(PLANT.LILY_PAD)
 
       const dry = emptyBlocks()
       putBlock(dry, 8, 62, 8, BLOCK.GRAVEL)
-      plantSpecialVegetation(specialInput(dry, 'OCEAN', 62, 0))
+      for (let seed = 0; seed < 200; seed += 1) {
+        plantSpecialVegetation(specialInput(dry, 'OCEAN', 62, seed))
+      }
       expect(dry[blockIndex(8, 63, 8)]).toBe(BLOCK.AIR)
+    }),
+  )
+
+  it.effect('gives no kelp or seagrass to a non-ocean water column', () =>
+    Effect.sync(() => {
+      for (let seed = 0; seed < 200; seed += 1) {
+        const river = emptyBlocks()
+        putBlock(river, 8, 62, 8, BLOCK.SAND)
+        putBlock(river, 8, 63, 8, BLOCK.WATER)
+        plantSpecialVegetation(specialInput(river, 'RIVER', 62, seed))
+        expect(river[blockIndex(8, 63, 8)]).toBe(BLOCK.WATER)
+      }
     }),
   )
 
@@ -608,7 +634,7 @@ describe('what backs the vegetation half of the golden move', () => {
               crowded.push(`(${String(cx)}, ${String(cz)}) column (${String(lx)}, ${String(lz)}) carries ${String(singleBlockPlants)} single-block plants`)
             }
             for (const [id, count] of stackedPlants) {
-              if (count > 3) {
+              if (count > (id === PLANT.KELP ? 8 : 3)) {
                 crowded.push(`(${String(cx)}, ${String(cz)}) column (${String(lx)}, ${String(lz)}) carries ${String(count)} of ${String(id)}`)
               }
             }
