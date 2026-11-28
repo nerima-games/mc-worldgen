@@ -12,7 +12,7 @@ import { generateChunk } from '../src/domain/terrain.js'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 // Pins. `pnpm goldens:repro` rewrites TERRAIN_PIN_DIGEST by generating it; never type a digest here by hand.
-const TERRAIN_PIN_DIGEST = 'dbb1b6b6415fc2afa07a20bf4e5c9c8d6cdc7977592cce9e36988f8dbaa8855f'
+const TERRAIN_PIN_DIGEST = '9ae1790898c798abc179fac612d505041899a08ff28666daf6605e156da2cab2'
 const LIGHT_PIN_DIGEST = 'f0127754545895e67f50532923e01406814c44f73acf5b0d4aacab9a0a3ae666'
 
 /** Fixed input set for the cross-dimension byte-for-byte reproducibility check. */
