@@ -1073,17 +1073,14 @@ const validateV3BlockStates = (chunk: ChunkStructV3Type): Schema.FilterOutput =>
   const validatedCodesByBlockId = new Map<number, Set<number | undefined>>()
   for (const [cellIndex, blockIdValue] of chunk.blocks.entries()) {
     const stateCode = chunk.blockStates[cellIndex]
-    const validatedCodes = validatedCodesByBlockId.get(blockIdValue)
-    if (validatedCodes?.has(stateCode)) {
-      continue
+    const validatedCodes = validatedCodesByBlockId.get(blockIdValue) ?? new Set<number | undefined>()
+    if (!validatedCodes.has(stateCode)) {
+      const decoded = decodeBlockState(BlockId(blockIdValue), stateCode)
+      if (Result.isFailure(decoded)) {
+        return `invalid block state at cell ${String(cellIndex)}: ${decoded.failure.reason}`
+      }
+      validatedCodesByBlockId.set(blockIdValue, validatedCodes.add(stateCode))
     }
-    const decoded = decodeBlockState(BlockId(blockIdValue), stateCode)
-    if (Result.isFailure(decoded)) {
-      return `invalid block state at cell ${String(cellIndex)}: ${decoded.failure.reason}`
-    }
-    const codes = validatedCodes ?? new Set<number | undefined>()
-    codes.add(stateCode)
-    validatedCodesByBlockId.set(blockIdValue, codes)
   }
   return true
 }
