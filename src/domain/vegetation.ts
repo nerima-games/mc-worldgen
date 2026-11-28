@@ -31,7 +31,9 @@ export {
 const PLACEMENT_CHANNEL = 'ground-plant-placement'
 const VARIANT_CHANNEL = 'ground-plant-variant'
 const SPECIAL_PLACEMENT_CHANNEL = 'special-vegetation-placement'
-const AQUATIC_VARIANT_CHANNEL = 'aquatic-plant-variant'
+const KELP_PLACEMENT_CHANNEL = 'kelp-placement'
+const KELP_HEIGHT_CHANNEL = 'kelp-height'
+const SEAGRASS_PLACEMENT_CHANNEL = 'seagrass-placement'
 const SPECIAL_HEIGHT_CHANNEL = 'special-plant-height'
 const MUSHROOM_VARIANT_CHANNEL = 'mushroom-variant'
 
@@ -42,7 +44,11 @@ const TOP_Y_INDEX_OFFSET = 1
 const SPECIAL_PLANT_CHANCE = 0.08
 const MUSHROOM_CHANCE = 0.05
 const LILY_PAD_CHANCE = 0.14
-const AQUATIC_VARIANT_THRESHOLD = 0.5
+const MUSHROOM_VARIANT_THRESHOLD = 0.5
+const KELP_CHANCE = 0.16
+const SEAGRASS_CHANCE = 0.22
+const KELP_MAX_HEIGHT = 8
+const KELP_SURFACE_CLEARANCE = 2
 const MAX_NATURAL_PLANT_HEIGHT = 3
 
 const AQUATIC_SUPPORTS: ReadonlyArray<BlockId> = [BLOCK.DIRT, BLOCK.GRASS, BLOCK.SAND, BLOCK.GRAVEL]
@@ -325,9 +331,11 @@ const placeAirStack = ({ blocks, clearNeighbors, height, lx, lz, plant, surfaceY
   return placed
 }
 
-type WaterStackOptions = Omit<AirStackOptions, 'clearNeighbors'>
+type KelpStackOptions = Omit<AirStackOptions, 'clearNeighbors' | 'plant'>
 
-const placeWaterStack = ({ blocks, height, lx, lz, plant, surfaceY }: WaterStackOptions): number => {
+// Kelp stops at the first non-water cell, and every cell it takes needs
+// KELP_SURFACE_CLEARANCE water cells above it so a stalk never breaches the surface.
+const placeKelpStack = ({ blocks, height, lx, lz, surfaceY }: KelpStackOptions): number => {
   let placed = 0
 
   for (let offset = ABOVE_SURFACE_OFFSET; offset <= height; offset += ABOVE_SURFACE_OFFSET) {
@@ -337,7 +345,15 @@ const placeWaterStack = ({ blocks, height, lx, lz, plant, surfaceY }: WaterStack
       break
     }
 
-    blocks[blockIndex(lx, y, lz)] = plant
+    let clear = true
+    for (let above = ABOVE_SURFACE_OFFSET; above <= KELP_SURFACE_CLEARANCE; above += ABOVE_SURFACE_OFFSET) {
+      clear = clear && readLocalBlock(blocks, lx, y + above, lz) === BLOCK.WATER
+    }
+    if (!clear) {
+      break
+    }
+
+    blocks[blockIndex(lx, y, lz)] = PLANT.KELP
     placed += ABOVE_SURFACE_OFFSET
   }
 
@@ -347,26 +363,29 @@ const placeWaterStack = ({ blocks, height, lx, lz, plant, surfaceY }: WaterStack
 const specialPlantHeight = (seed: NoiseSeed, wx: number, wz: number): number =>
   Math.floor(plantRoll(seed, wx, wz, SPECIAL_HEIGHT_CHANNEL) * MAX_NATURAL_PLANT_HEIGHT) + ABOVE_SURFACE_OFFSET
 
+const kelpHeight = (seed: NoiseSeed, wx: number, wz: number): number =>
+  Math.floor(plantRoll(seed, wx, wz, KELP_HEIGHT_CHANNEL) * KELP_MAX_HEIGHT) + ABOVE_SURFACE_OFFSET
+
+// Only OCEAN columns carry aquatic plants; a column gets kelp or seagrass, never both.
 const plantAquaticColumn = (input: SpecialVegetationInput): void => {
-  if (!canPlaceAquaticPlantAt(input.blocks, input.lx, input.surfaceY, input.lz)) {
+  if (input.biome !== 'OCEAN' || !canPlaceAquaticPlantAt(input.blocks, input.lx, input.surfaceY, input.lz)) {
     return
   }
 
-  const variant = plantRoll(input.seed, input.worldX, input.worldZ, AQUATIC_VARIANT_CHANNEL)
+  if (plantRoll(input.seed, input.worldX, input.worldZ, KELP_PLACEMENT_CHANNEL) < KELP_CHANCE) {
+    placeKelpStack({
+      blocks: input.blocks,
+      height: kelpHeight(input.seed, input.worldX, input.worldZ),
+      lx: input.lx,
+      lz: input.lz,
+      surfaceY: input.surfaceY,
+    })
+    return
+  }
 
-  if (variant < AQUATIC_VARIANT_THRESHOLD) {
+  if (plantRoll(input.seed, input.worldX, input.worldZ, SEAGRASS_PLACEMENT_CHANNEL) < SEAGRASS_CHANCE) {
     input.blocks[blockIndex(input.lx, input.surfaceY + ABOVE_SURFACE_OFFSET, input.lz)] = PLANT.SEAGRASS
-    return
   }
-
-  placeWaterStack({
-    blocks: input.blocks,
-    height: specialPlantHeight(input.seed, input.worldX, input.worldZ),
-    lx: input.lx,
-    lz: input.lz,
-    plant: PLANT.KELP,
-    surfaceY: input.surfaceY,
-  })
 }
 
 const plantLilyPad = (input: SpecialVegetationInput): void => {
@@ -431,7 +450,7 @@ const plantDryMushroom = (input: SpecialVegetationInput): void => {
     plantRoll(input.seed, input.worldX, input.worldZ, SPECIAL_PLACEMENT_CHANNEL) < MUSHROOM_CHANCE
   ) {
     let mushroom = PLANT.RED_MUSHROOM
-    if (plantRoll(input.seed, input.worldX, input.worldZ, MUSHROOM_VARIANT_CHANNEL) < AQUATIC_VARIANT_THRESHOLD) {
+    if (plantRoll(input.seed, input.worldX, input.worldZ, MUSHROOM_VARIANT_CHANNEL) < MUSHROOM_VARIANT_THRESHOLD) {
       mushroom = PLANT.BROWN_MUSHROOM
     }
     input.blocks[blockIndex(input.lx, input.surfaceY + ABOVE_SURFACE_OFFSET, input.lz)] = mushroom
