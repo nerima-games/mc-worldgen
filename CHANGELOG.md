@@ -1,5 +1,11 @@
 # @nerima-games/mc-worldgen
 
+## 0.9.3
+
+### Patch Changes
+
+- Reduce repeated block state validation during chunk encoding and decoding.
+
 ## 0.9.2
 
 ### Patch Changes
