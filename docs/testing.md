@@ -16,6 +16,7 @@
 | `pnpm bench` | ベンチマーク（`scripts/bench-terrain.ts`）。**`verify` には入らない**（§7） |
 | `pnpm goldens:update` | `test/golden/chunk-goldens.json` を書き直す。**`verify` には入らないし、入れてはならない**——検証がゴールデンを更新できたら、それはゴールデンではない |
 | `pnpm goldens:perf` | `apps/worldgen-golden-capture/main.ts` の出力で `test/fixtures/worldgen-perf-baseline.json` を書き直す（今の生成の基準）。`worldgen-perf-v0.9.0.json` は v0.9.0 の記録なので書き換えない。`verify` には入れない |
+| `pnpm goldens:repro` | `scripts/verify-reproducibility.ts` の terrain の pin（`TERRAIN_PIN_DIGEST`）を、計算した digest で書き換える（`--update`）。light の digest が変わっていたら書き換えずに失敗する。`verify` には入れない |
 
 `pnpm` は PATH に無い場合がある。`corepack pnpm <cmd>` で、`package.json` が指定する pnpm 12 系を起動する。
 
