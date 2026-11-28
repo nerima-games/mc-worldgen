@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { atomicWrite } from './atomic-write'
 import { fileURLToPath } from 'node:url'
 import { Result } from 'effect'
 import { NoiseSeed, type NoiseSeed as NoiseSeedValue } from '@nerima-games/mc-noise'
@@ -94,7 +95,7 @@ const main = (): void => {
     if (source.split(pinned).length !== 2) {
       throw new Error('terrain pin literal must appear exactly once in this script')
     }
-    writeFileSync(SCRIPT_PATH, source.replace(pinned, `'${terrainDigest}'`))
+    atomicWrite(SCRIPT_PATH, source.replace(pinned, `'${terrainDigest}'`))
     console.log(`reproducibility: terrain pin ${TERRAIN_PIN_DIGEST} -> ${terrainDigest}; light pin unchanged`)
     return
   }

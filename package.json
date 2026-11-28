@@ -55,7 +55,7 @@
     "bench:chunk-store": "tsx scripts/bench-chunk-store.ts",
     "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.release.json --pretty false",
     "goldens:update": "tsx scripts/update-goldens.ts",
-    "goldens:perf": "tsx apps/worldgen-golden-capture/main.ts > test/fixtures/worldgen-perf-baseline.json",
+    "goldens:perf": "tsx apps/worldgen-golden-capture/main.ts",
     "goldens:repro": "tsx scripts/verify-reproducibility.ts --update",
     "lint": "oxlint --deny-warnings src apps scripts test && ast-grep scan",
     "lint:fix": "oxlint --fix src apps scripts test",

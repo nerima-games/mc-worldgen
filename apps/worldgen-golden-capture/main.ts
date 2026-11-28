@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import path from 'node:path'
+import { atomicWrite } from '../../scripts/atomic-write'
 import { Effect, Result } from 'effect'
 import { NoiseSeed } from '@nerima-games/mc-noise'
 import { encodeSave } from '@nerima-games/mc-save'
@@ -227,4 +229,4 @@ const output = {
   seeds: SEEDS,
 }
 
-process.stdout.write(`${JSON.stringify(output, null, 2)}\n`)
+atomicWrite(path.resolve('test/fixtures/worldgen-perf-baseline.json'), `${JSON.stringify(output, null, 2)}\n`)
