@@ -32,6 +32,50 @@ const planFor = (id: string, spikes: ReadonlyArray<EndSpike>, crystalInvulnerabl
   })
 
 describe('End features', () => {
+  it('places a crystal one block above a reference spike', () => {
+    const plan = planFor('reference', [
+      { centerX: blockAxis(43), centerZ: blockAxis(0), radius: 2, height: 76, guarded: false },
+    ])
+    const chunk = applyEndFeaturePlansToChunk(emptyNaturalChunk(chunkCoord(chunkAxis(2), chunkAxis(0))), [plan])
+
+    expect(chunk.endFeatureMarkers).toStrictEqual([{
+      kind: 'end-crystal',
+      featureId: 'reference',
+      at: blockPosition(blockAxis(43), blockAxis(77), blockAxis(0)),
+      block: END_FEATURE_BLOCK.CRYSTAL,
+      invulnerable: true,
+    }])
+  })
+
+  it('places exactly one crystal per generated spike and cages guarded spikes', () => {
+    const plan = endFeaturePlanForSeed(noiseSeed(42))
+    const chunks = new Map(plan.spikes.map(({ centerX, centerZ }) => {
+      const cx = Math.floor(centerX / 16)
+      const cz = Math.floor(centerZ / 16)
+      return [`${cx},${cz}`, chunkCoord(chunkAxis(cx), chunkAxis(cz))] as const
+    }))
+    const markers = [...chunks.values()].flatMap((coord) =>
+      applyEndFeaturePlansToChunk(emptyNaturalChunk(coord), [plan]).endFeatureMarkers,
+    )
+    const crystals = markers.filter((marker) => marker.kind === 'end-crystal')
+    const cages = markers.filter((marker) => marker.kind === 'end-crystal-cage')
+
+    expect(plan.spikes).toHaveLength(10)
+    expect(crystals).toHaveLength(10)
+    expect(cages).toHaveLength(plan.spikes.filter(({ guarded }) => guarded).length)
+    for (const spike of plan.spikes) {
+      const at = blockPosition(blockAxis(spike.centerX), blockAxis(spike.height + 1), blockAxis(spike.centerZ))
+      expect(crystals.filter((marker) => marker.at.x === at.x && marker.at.z === at.z)).toStrictEqual([{
+        kind: 'end-crystal', featureId: plan.id, at, block: END_FEATURE_BLOCK.CRYSTAL, invulnerable: true,
+      }])
+      const matchingCages = cages.filter((marker) => marker.center.x === at.x && marker.center.z === at.z)
+      expect(matchingCages).toHaveLength(spike.guarded ? 1 : 0)
+      if (spike.guarded) {
+        expect(matchingCages[0]).toMatchObject({ center: at, material: 'iron_bars', radius: 2 })
+      }
+    }
+  })
+
   it('creates a deterministic, immutable set of ten spikes', () => {
     const first = endFeaturePlanForSeed(noiseSeed(42))
     const second = endFeaturePlanForSeed(noiseSeed(42))
