@@ -12,7 +12,8 @@ import {
   shouldFreezeWaterSurface,
 } from '../src/domain/lake-generator'
 import { resolveSurfaceMaterial } from '../src/domain/surface-resolver'
-import { blockAxis } from './fixtures/validated-inputs'
+import { blockAxis, chunkAxis, noiseSeed } from './fixtures/validated-inputs'
+import { generateChunkAt } from './helpers/unwrapped-worldgen'
 
 describe('lake and river terrain resolution', () => {
   it.effect('carves only eligible inland basins and applies the maximum basin depth', () =>
@@ -111,6 +112,25 @@ describe('surface material resolution', () => {
         submerged: false,
         top: BLOCK.SAND,
       })
+    }),
+  )
+})
+
+describe("generated lakes", () => {
+  it.effect("regenerates the lake on both sides of a chunk boundary", () =>
+    Effect.sync(() => {
+      const seed = noiseSeed(20260726)
+      for (const { cx, localX } of [{ cx: -32, localX: 15 }, { cx: -31, localX: 0 }]) {
+        const chunk = generateChunkAt(seed, chunkAxis(cx), chunkAxis(18), { decorate: false })
+        const repeated = generateChunkAt(seed, chunkAxis(cx), chunkAxis(18), { decorate: false })
+        expect(repeated.blocks).toStrictEqual(chunk.blocks)
+        expect(repeated.biomes).toStrictEqual(chunk.biomes)
+        expect(chunk.blocks[blockIndex(localX, 0, 0)]).toBe(BLOCK.BEDROCK)
+        expect(chunk.blocks[blockIndex(localX, 62, 0)]).toBe(BLOCK.WATER)
+        expect(chunk.blocks[blockIndex(localX, 63, 0)]).toBe(BLOCK.WATER)
+        expect(chunk.blocks[blockIndex(localX, 64, 0)]).toBe(BLOCK.AIR)
+        expect(chunk.blocks[blockIndex(localX, 255, 0)]).toBe(BLOCK.AIR)
+      }
     }),
   )
 })
