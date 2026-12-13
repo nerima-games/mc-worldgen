@@ -217,11 +217,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # Only ledger rows whose audit status in completion-criteria.md of
-      # mc-compose is `implemented`, that a package test measures directly, and
-      # whose mc-host-web E2E column in parity-ledger-plan.md is `N/A`.
-      # A `partial` row is added once its implementation lands. The verdict is
-      # the ci job's Verify step outcome, not the job's result: an Audit or
+      # Publish only I-41 exception rows; other ledger rows require host E2E evidence.
+      # The verdict is the ci job's Verify step outcome, not the job's result: an Audit or
       # Coverage failure leaves the rows passed, and a failure in typecheck,
       # lint, the suite or the reproducibility check marks them failed.
       - name: Write status checks
@@ -236,8 +233,8 @@ jobs:
           jq -n --arg verdict "${verdict}" --arg reason "${reason}" \
             --arg measuredAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
             [
-              {id: "ledger/perf/fr-2.1", title: "チャンクストアの LRU 追い出しのテスト", file: "test/chunk-store.test.ts"},
-              {id: "ledger/perf/fr-3.5", title: "チャンク境界をまたぐ光の更新のテスト", file: "test/light.test.ts"}
+              {id: "ledger/perf/fr-2.2", title: "チャンクの同時読み込み数のテスト", file: "test/chunk-store.test.ts"},
+              {id: "ledger/perf/fr-4.2", title: "変更チャンクの通知のテスト", file: "test/chunk-store.test.ts"}
             ]
             | map({
                 id, title, group: "ledger", owner: "mc-worldgen",
