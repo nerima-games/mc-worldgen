@@ -14,7 +14,7 @@ export type NaturalStructureKind = CompactStructureKind | 'desert-pyramid' | 'de
 /** Structures anchored to the world spawn point instead of the region grid. */
 export type SpawnAnchoredStructureKind = 'bonus-chest'
 
-type NaturalStructureLootTable = Exclude<NaturalStructureKind, 'desert-well'> | 'end-ship' | SpawnAnchoredStructureKind
+type NaturalStructureLootTable = Exclude<NaturalStructureKind, 'desert-well'> | 'end-ship'
 
 export type NaturalStructureGrid = {
   /** Distance between candidate-region origins, in blocks. */
@@ -69,8 +69,14 @@ export type NaturalStructurePlan = {
 }
 
 /** A plan placed relative to the world spawn point; it has no region-grid coordinates. */
-export type SpawnAnchoredPlan = Omit<NaturalStructurePlan, 'kind' | 'region'> & {
+export type SpawnAnchoredMarker = NaturalStructurePosition & {
+  readonly kind: 'loot-chest'
+  readonly lootTable: SpawnAnchoredStructureKind
+}
+
+export type SpawnAnchoredPlan = Omit<NaturalStructurePlan, 'kind' | 'markers' | 'region'> & {
   readonly kind: SpawnAnchoredStructureKind
+  readonly markers: ReadonlyArray<SpawnAnchoredMarker>
   readonly spawn: { readonly x: BlockAxis; readonly z: BlockAxis }
 }
 
@@ -81,10 +87,10 @@ export type NaturalStructureChunkSlice = {
   readonly chunkX: ChunkAxis
   readonly chunkZ: ChunkAxis
   readonly blocks: ReadonlyArray<NaturalStructureBlockPlacement>
-  readonly markers: ReadonlyArray<NaturalStructureMarker>
+  readonly markers: ReadonlyArray<NaturalStructureMarker | SpawnAnchoredMarker>
 }
 
-export type AppliedNaturalStructureMarker = NaturalStructureMarker & {
+export type AppliedNaturalStructureMarker = (NaturalStructureMarker | SpawnAnchoredMarker) & {
   readonly structureId: string
   readonly structureKind: NaturalStructureKind | SpawnAnchoredStructureKind
 }

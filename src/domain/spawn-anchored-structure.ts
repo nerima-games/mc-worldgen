@@ -1,5 +1,5 @@
 import { type BlockId, blockIdOf } from '@nerima-games/mc-kernel'
-import type { NaturalStructureBlockPlacement, NaturalStructureMarker, SpawnAnchoredPlan } from './natural-structure-types.js'
+import type { NaturalStructureBlockPlacement, SpawnAnchoredMarker, SpawnAnchoredPlan } from './natural-structure-types.js'
 import { channelSeed, latticeValue } from './noise-compatibility.js'
 import type { BlockAxis } from '@nerima-games/mc-kernel/domain/coordinates'
 import type { NoiseSeed } from '@nerima-games/mc-noise'
@@ -90,7 +90,7 @@ const planAt = (
     chestPlacement,
     ...torchColumns(chest).map((column) => placement(BONUS_CHEST_BLOCK.TORCH, column, topAt(sampleTerrain, column))),
   ])
-  const markers: ReadonlyArray<NaturalStructureMarker> = Object.freeze([
+  const markers: ReadonlyArray<SpawnAnchoredMarker> = Object.freeze([
     Object.freeze({ kind: 'loot-chest', lootTable: 'bonus-chest', x: chestPlacement.x, y: chestPlacement.y, z: chestPlacement.z } as const),
   ])
   return Object.freeze({

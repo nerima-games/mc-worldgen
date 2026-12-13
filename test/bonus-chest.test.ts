@@ -1,10 +1,8 @@
-/* oxlint-disable curly, id-length, max-lines-per-function, max-statements, no-magic-numbers, no-ternary, no-undefined, sort-imports */
-
 import { describe, expect, it } from '@effect/vitest'
 import { Effect, Option, Result } from 'effect'
 import { decodeSave, encodeSave } from '@nerima-games/mc-save'
 import { blockIdOf } from '@nerima-games/mc-kernel'
-import { CHUNK_FORMAT } from '../src/domain/chunk-format'
+import { CHUNK_FORMAT, chunkIntegrityMetadataFor, type ChunkEncoded } from '../src/domain/chunk-format'
 import { CHUNK_SIZE_XZ, blockIndex } from '../src/domain/constants'
 import { applyNaturalStructurePlansToChunk } from '../src/domain/natural-structure-application'
 import {
@@ -12,7 +10,7 @@ import {
   BONUS_CHEST_MIN_DISTANCE,
   planBonusChestForSpawn,
 } from '../src/domain/spawn-anchored-structure'
-import type { SpawnAnchoredPlan } from '../src/domain/natural-structure-types'
+import type { NaturalStructurePlan, SpawnAnchoredPlan } from '../src/domain/natural-structure-types'
 import type { OverworldTerrainSampler } from '../src/domain/structure-siting'
 import { withDefaultBlockStates } from '../src/domain/chunk'
 import { generateChunk } from './helpers/unwrapped-worldgen'
@@ -107,6 +105,52 @@ describe('bonus chest plan', () => {
     expect(Option.isNone(planBonusChestForSpawn(SEED, SPAWN, allWet))).toBe(true)
   })
 
+  it('keeps a column whose surface is exactly at sea level', () => {
+    const atSeaLevel: OverworldTerrainSampler = () => ({ biome: 'PLAINS', seaLevel: blockAxis(SEA_LEVEL), surfaceY: blockAxis(SEA_LEVEL) })
+    expect(Option.isSome(planBonusChestForSpawn(SEED, SPAWN, atSeaLevel))).toBe(true)
+  })
+
+  it.each([BONUS_CHEST_MIN_DISTANCE, BONUS_CHEST_MAX_DISTANCE])('accepts a chest exactly %i blocks away when it is the only dry footprint', (distance) => {
+    const footprint = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => `${String(SPAWN.x + distance + dx!)},${String(SPAWN.z + dz!)}`)
+    const onlyFootprintDry: OverworldTerrainSampler = (x, z) => ({
+      biome: 'PLAINS',
+      seaLevel: blockAxis(SEA_LEVEL),
+      surfaceY: blockAxis(footprint.includes(`${String(x)},${String(z)}`) ? SURFACE_Y : 40),
+    })
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const [chest] = chestOf(planFor(noiseSeed(seed), SPAWN, onlyFootprintDry))
+      expect([chest!.x - SPAWN.x, chest!.z - SPAWN.z]).toStrictEqual([distance, 0])
+    }
+  })
+
+  it('reaches every candidate offset, including the last one', () => {
+    const offsets = new Set<string>()
+    for (let seed = 1; seed <= 3000; seed += 1) {
+      const [chest] = chestOf(planFor(noiseSeed(seed)))
+      offsets.add(`${String(chest!.x - SPAWN.x)},${String(chest!.z - SPAWN.z)}`)
+    }
+    expect(offsets.size).toBe(40)
+    expect(offsets.has('0,4')).toBe(true)
+  })
+
+  it('rolls differently for mirrored spawn columns', () => {
+    const differing = Array.from({ length: 50 }, (_, index) => noiseSeed(index + 1)).filter((seed) => {
+      const east = chestOf(planFor(seed, { x: blockAxis(12), z: SPAWN.z }))[0]!
+      const west = chestOf(planFor(seed, { x: blockAxis(-12), z: SPAWN.z }))[0]!
+      return east.x - 12 !== west.x + 12 || east.z !== west.z
+    })
+    expect(differing.length).toBeGreaterThan(10)
+  })
+
+  it('records the spawn column, the chest as origin, and the overworld', () => {
+    const plan = planFor()
+    const [chest] = chestOf(plan)
+    expect(plan.spawn).toStrictEqual({ x: SPAWN.x, z: SPAWN.z })
+    expect(plan.origin).toStrictEqual({ x: chest!.x, y: chest!.y, z: chest!.z })
+    expect(plan.dimension).toBe('overworld')
+    expect(plan.kind).toBe('bonus-chest')
+  })
+
   it('bounds cover every block and marker', () => {
     const plan = planFor()
     for (const block of plan.blocks) {
@@ -142,9 +186,25 @@ describe('bonus chest in a chunk', () => {
     expect(applied.naturalStructureMarkers).toStrictEqual([expectedMarker])
   })
 
-  it('applies alongside region-grid plans in stable order', () => {
-    const twice = applyNaturalStructurePlansToChunk(applied, [plan, plan])
-    expect(twice.naturalStructureIds).toStrictEqual([plan.id])
+  it('applies alongside region-grid plans in stable id order', () => {
+    const regionPlan = (id: string, kind: 'igloo' | 'village', block: number): NaturalStructurePlan => {
+      const position = { x: blockAxis(chunkX * CHUNK_SIZE_XZ), y: blockAxis(block), z: blockAxis(chunkZ * CHUNK_SIZE_XZ) }
+      return {
+        blocks: [{ ...position, block: TORCH_ID }],
+        bounds: { maxX: position.x, maxY: position.y, maxZ: position.z, minX: position.x, minY: position.y, minZ: position.z },
+        dimension: 'overworld',
+        id,
+        kind,
+        markers: [],
+        origin: position,
+        region: { x: 0, z: 0 },
+      }
+    }
+    const first = regionPlan('a-igloo', 'igloo', 65)
+    const last = regionPlan('z-village', 'village', 66)
+    const mixed = applyNaturalStructurePlansToChunk(applied, [last, plan, first, plan])
+    expect(mixed.naturalStructureIds).toStrictEqual(['a-igloo', plan.id, 'z-village'])
+    expect(mixed.naturalStructureMarkers).toStrictEqual([expectedMarker])
   })
 
   it.effect('keeps the marker through a V3 encode and decode', () =>
@@ -163,6 +223,33 @@ describe('bonus chest in a chunk', () => {
       const envelope = yield* encodeSave(CHUNK_FORMAT, { ...applied, naturalStructureMarkers: [legacy] })
       const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
       expect(restored.naturalStructureMarkers).toStrictEqual([legacy])
+    }),
+  )
+
+  it.effect('reads a payload whose markers were written before bonus-chest existed', () =>
+    Effect.gen(function* () {
+      // The marker JSON below is exactly what the writer before this change emitted for a village chest.
+      // A chunk carrying a bonus-chest marker cannot be read by that older reader: its closed
+      // structureKind and lootTable lists reject the new literal, so the whole chunk fails to decode.
+      const oldMarkers = [{ kind: 'loot-chest', lootTable: 'village', structureId: 'village:1:0:0', structureKind: 'village', x: 3, y: 64, z: 4 }]
+      const envelope = yield* encodeSave(CHUNK_FORMAT, applied)
+      const current = envelope.payload as ChunkEncoded
+      const payload = {
+        ...current,
+        integrity: chunkIntegrityMetadataFor({
+          biomes: applied.biomes,
+          blockStates: applied.blockStates,
+          blocks: applied.blocks,
+          endFeatureIds: [],
+          endFeatureMarkers: [],
+          naturalStructureIds: ['village:1:0:0'],
+          naturalStructureMarkers: oldMarkers as never,
+        }),
+        naturalStructureIds: ['village:1:0:0'],
+        naturalStructureMarkers: oldMarkers,
+      }
+      const restored = yield* decodeSave(CHUNK_FORMAT, { ...envelope, payload })
+      expect(restored.naturalStructureMarkers).toStrictEqual(oldMarkers)
     }),
   )
 

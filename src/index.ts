@@ -132,6 +132,7 @@ export {
 } from './domain/spawn-anchored-structure.js'
 export type {
   ChunkAppliablePlan,
+  SpawnAnchoredMarker,
   SpawnAnchoredPlan,
   SpawnAnchoredStructureKind,
 } from './domain/natural-structure-types.js'
