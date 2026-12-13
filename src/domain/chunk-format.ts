@@ -483,7 +483,12 @@ const AppliedNaturalStructureMarkerSchema: Schema.Codec<AppliedNaturalStructureM
   Schema.Struct({
     ...NaturalStructureMarkerFields,
     kind: Schema.Literal('loot-chest'),
-    lootTable: literals(['ancient-city', 'buried-treasure', 'desert-pyramid', 'igloo', 'jungle-pyramid', 'mineshaft', 'ocean-monument', 'ocean-ruin', 'pillager-outpost', 'shipwreck', 'stronghold', 'swamp-hut', 'trail-ruins', 'trial-chambers', 'village', 'woodland-mansion', 'ruined-nether-portal', 'nether-fortress', 'bastion-remnant', 'end-city', 'end-ship', 'bonus-chest']),
+    lootTable: literals(['ancient-city', 'buried-treasure', 'desert-pyramid', 'igloo', 'jungle-pyramid', 'mineshaft', 'ocean-monument', 'ocean-ruin', 'pillager-outpost', 'shipwreck', 'stronghold', 'swamp-hut', 'trail-ruins', 'trial-chambers', 'village', 'woodland-mansion', 'ruined-nether-portal', 'nether-fortress', 'bastion-remnant', 'end-city', 'end-ship']),
+  }),
+  Schema.Struct({
+    ...NaturalStructureMarkerFields,
+    kind: Schema.Literal('loot-chest'),
+    lootTable: Schema.Literal('bonus-chest'),
   }),
   Schema.Struct({
     ...NaturalStructureMarkerFields,

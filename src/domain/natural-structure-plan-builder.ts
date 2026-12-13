@@ -204,7 +204,7 @@ const extendBounds = (bounds: BoundsAccumulator, positions: ReadonlyArray<Natura
 
 export const boundsFor = (
   blocks: ReadonlyArray<NaturalStructureBlockPlacement>,
-  markers: ReadonlyArray<NaturalStructureMarker>,
+  markers: ReadonlyArray<NaturalStructurePosition>,
 ): NaturalStructureBounds => {
   const bounds: BoundsAccumulator = {
     maxX: Number.NEGATIVE_INFINITY,
