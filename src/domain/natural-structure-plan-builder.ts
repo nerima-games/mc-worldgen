@@ -202,7 +202,7 @@ const extendBounds = (bounds: BoundsAccumulator, positions: ReadonlyArray<Natura
   }
 }
 
-const boundsFor = (
+export const boundsFor = (
   blocks: ReadonlyArray<NaturalStructureBlockPlacement>,
   markers: ReadonlyArray<NaturalStructureMarker>,
 ): NaturalStructureBounds => {

@@ -1,8 +1,8 @@
 import type {
   AppliedNaturalStructureMarker,
+  ChunkAppliablePlan,
   NaturalStructureChunk,
   NaturalStructureChunkSlice,
-  NaturalStructurePlan,
 } from './natural-structure-types.js'
 import { CHUNK_SIZE_XZ, blockIndex } from './constants.js'
 import type { Chunk } from './chunk.js'
@@ -11,7 +11,7 @@ import { plansInStableOrder } from './natural-structure-order.js'
 
 /** Projects a plan without observing or mutating loaded neighbouring chunks. */
 export const naturalStructureSliceForChunk = (
-  plan: NaturalStructurePlan,
+  plan: ChunkAppliablePlan,
   chunkX: ChunkAxis,
   chunkZ: ChunkAxis,
 ): NaturalStructureChunkSlice => Object.freeze({
@@ -47,7 +47,7 @@ const chunkWindowFor = (chunk: Chunk): ChunkWindow => {
 const placementIsInChunk = (x: number, z: number, window: ChunkWindow): boolean =>
   x >= window.minX && x < window.maxX && z >= window.minZ && z < window.maxZ
 
-const planOverlapsChunk = (plan: NaturalStructurePlan, window: ChunkWindow): boolean =>
+const planOverlapsChunk = (plan: ChunkAppliablePlan, window: ChunkWindow): boolean =>
   plan.bounds.maxX >= window.minX
     && plan.bounds.minX < window.maxX
     && plan.bounds.maxZ >= window.minZ
@@ -55,7 +55,7 @@ const planOverlapsChunk = (plan: NaturalStructurePlan, window: ChunkWindow): boo
 
 const writePlanBlocks = (
   accumulator: ChunkApplyAccumulator,
-  plan: NaturalStructurePlan,
+  plan: ChunkAppliablePlan,
   window: ChunkWindow,
 ): boolean => {
   let hasSlice = false
@@ -71,7 +71,7 @@ const writePlanBlocks = (
 
 const writePlanMarkers = (
   accumulator: ChunkApplyAccumulator,
-  plan: NaturalStructurePlan,
+  plan: ChunkAppliablePlan,
   window: ChunkWindow,
 ): boolean => {
   let hasSlice = false
@@ -85,7 +85,7 @@ const writePlanMarkers = (
 }
 
 /** Writes one plan's slice into `accumulator.blocks` and records its id/markers, unless the slice touches nothing here. */
-const applyPlanSlice = (accumulator: ChunkApplyAccumulator, window: ChunkWindow, plan: NaturalStructurePlan): void => {
+const applyPlanSlice = (accumulator: ChunkApplyAccumulator, window: ChunkWindow, plan: ChunkAppliablePlan): void => {
   if (planOverlapsChunk(plan, window)) {
     const hasBlocks = writePlanBlocks(accumulator, plan, window)
     const hasMarkers = writePlanMarkers(accumulator, plan, window)
@@ -98,7 +98,7 @@ const applyPlanSlice = (accumulator: ChunkApplyAccumulator, window: ChunkWindow,
 /** Applies cross-chunk plan slices without mutating the terrain chunk or plans. */
 export const applyNaturalStructurePlansToChunk = (
   chunk: Chunk,
-  plans: ReadonlyArray<NaturalStructurePlan>,
+  plans: ReadonlyArray<ChunkAppliablePlan>,
 ): NaturalStructureChunk => {
   const accumulator: ChunkApplyAccumulator = { blocks: chunk.blocks.slice(), ids: [], markers: [] }
   const window = chunkWindowFor(chunk)

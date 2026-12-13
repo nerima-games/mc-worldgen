@@ -125,6 +125,16 @@ export {
   planStrongholdForRegion,
   planVillageForRegion,
 } from './domain/natural-structure.js'
+export {
+  BONUS_CHEST_MAX_DISTANCE,
+  BONUS_CHEST_MIN_DISTANCE,
+  planBonusChestForSpawn,
+} from './domain/spawn-anchored-structure.js'
+export type {
+  ChunkAppliablePlan,
+  SpawnAnchoredPlan,
+  SpawnAnchoredStructureKind,
+} from './domain/natural-structure-types.js'
 export type {
   AppliedNaturalStructureMarker,
   EndStructureTerrainSampler,

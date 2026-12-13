@@ -1,8 +1,8 @@
-import type { NaturalStructurePlan } from './natural-structure-types.js'
+import type { ChunkAppliablePlan } from './natural-structure-types.js'
 
 const MIN_PLANS_FOR_ORDERING = 2
 
-export const plansInStableOrder = (plans: ReadonlyArray<NaturalStructurePlan>): ReadonlyArray<NaturalStructurePlan> => {
+export const plansInStableOrder = <Plan extends ChunkAppliablePlan>(plans: ReadonlyArray<Plan>): ReadonlyArray<Plan> => {
   if (plans.length < MIN_PLANS_FOR_ORDERING) {
     return plans
   }
