@@ -11,7 +11,10 @@ import type { InvalidNaturalStructureCoordinate } from './natural-structure-plan
 
 export type NaturalStructureKind = CompactStructureKind | 'desert-pyramid' | 'desert-well' | 'igloo' | 'jungle-pyramid' | 'mineshaft' | 'ocean-monument' | 'ocean-ruin' | 'pillager-outpost' | 'shipwreck' | 'stronghold' | 'village' | 'ruined-nether-portal' | 'nether-fortress' | 'bastion-remnant' | 'end-city'
 
-type NaturalStructureLootTable = Exclude<NaturalStructureKind, 'desert-well'> | 'end-ship'
+/** Structures anchored to the world spawn point instead of the region grid. */
+export type SpawnAnchoredStructureKind = 'bonus-chest'
+
+type NaturalStructureLootTable = Exclude<NaturalStructureKind, 'desert-well'> | 'end-ship' | SpawnAnchoredStructureKind
 
 export type NaturalStructureGrid = {
   /** Distance between candidate-region origins, in blocks. */
@@ -65,6 +68,15 @@ export type NaturalStructurePlan = {
   readonly markers: ReadonlyArray<NaturalStructureMarker>
 }
 
+/** A plan placed relative to the world spawn point; it has no region-grid coordinates. */
+export type SpawnAnchoredPlan = Omit<NaturalStructurePlan, 'kind' | 'region'> & {
+  readonly kind: SpawnAnchoredStructureKind
+  readonly spawn: { readonly x: BlockAxis; readonly z: BlockAxis }
+}
+
+/** Any plan that `applyNaturalStructurePlansToChunk` can write into a chunk. */
+export type ChunkAppliablePlan = NaturalStructurePlan | SpawnAnchoredPlan
+
 export type NaturalStructureChunkSlice = {
   readonly chunkX: ChunkAxis
   readonly chunkZ: ChunkAxis
@@ -74,7 +86,7 @@ export type NaturalStructureChunkSlice = {
 
 export type AppliedNaturalStructureMarker = NaturalStructureMarker & {
   readonly structureId: string
-  readonly structureKind: NaturalStructureKind
+  readonly structureKind: NaturalStructureKind | SpawnAnchoredStructureKind
 }
 
 /** A normal chunk with generation-time semantic markers kept for downstream systems. */
