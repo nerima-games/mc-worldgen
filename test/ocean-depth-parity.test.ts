@@ -8,7 +8,8 @@ import { Effect } from 'effect'
 import { BLOCK } from '../src/domain/biome'
 import { blockIndex, CHUNK_HEIGHT, CHUNK_SIZE_XZ } from '../src/domain/constants'
 import { PLANT, plantSpecialVegetation } from '../src/domain/vegetation'
-import { noiseSeed } from './fixtures/validated-inputs'
+import { chunkAxis, noiseSeed } from './fixtures/validated-inputs'
+import { generateChunkAt } from './helpers/unwrapped-worldgen'
 
 const SEED = noiseSeed(20260101)
 const FLOOR_Y = 40
@@ -178,6 +179,42 @@ describe('ocean kelp and seagrass parity', () => {
 
       expect(second).toStrictEqual(first)
       expect(first.some((id) => id === PLANT.KELP)).toBe(true)
+    }),
+  )
+})
+
+describe("generated ocean vegetation", () => {
+  it.effect("preserves ocean plants across repeated generation and chunk boundaries", () =>
+    Effect.sync(() => {
+      const seed = noiseSeed(20260726)
+      let kelp = 0
+      let seagrass = 0
+      let edgePlants = 0
+      for (const { cx, cz } of [{ cx: -9, cz: 0 }, { cx: -8, cz: 0 }, { cx: -8, cz: 8 }]) {
+        const chunk = generateChunkAt(seed, chunkAxis(cx), chunkAxis(cz))
+        const repeated = generateChunkAt(seed, chunkAxis(cx), chunkAxis(cz))
+        expect(repeated.blocks).toStrictEqual(chunk.blocks)
+        expect(repeated.biomes).toStrictEqual(chunk.biomes)
+        for (let x = 0; x < CHUNK_SIZE_XZ; x += 1) {
+          for (let z = 0; z < CHUNK_SIZE_XZ; z += 1) {
+            expect(chunk.blocks[blockIndex(x, 0, z)]).toBe(BLOCK.BEDROCK)
+            expect(chunk.blocks[blockIndex(x, CHUNK_HEIGHT - 1, z)]).toBe(BLOCK.AIR)
+            for (let y = 1; y < CHUNK_HEIGHT - 1; y += 1) {
+              const block = chunk.blocks[blockIndex(x, y, z)]
+              if (block !== PLANT.KELP && block !== PLANT.SEAGRASS) continue
+              if (block === PLANT.KELP) kelp += 1
+              else seagrass += 1
+              if (x === 0 || x === CHUNK_SIZE_XZ - 1 || z === 0 || z === CHUNK_SIZE_XZ - 1) edgePlants += 1
+              expect(y).toBeLessThan(WATER_LEVEL)
+              expect([BLOCK.SAND, BLOCK.DIRT, BLOCK.GRASS, BLOCK.GRAVEL, PLANT.KELP]).toContain(chunk.blocks[blockIndex(x, y - 1, z)])
+              expect([BLOCK.WATER, PLANT.KELP]).toContain(chunk.blocks[blockIndex(x, y + 1, z)])
+            }
+          }
+        }
+      }
+      expect(kelp).toBeGreaterThan(0)
+      expect(seagrass).toBeGreaterThan(0)
+      expect(edgePlants).toBeGreaterThan(0)
     }),
   )
 })
