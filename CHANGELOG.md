@@ -1,5 +1,17 @@
 # @nerima-games/mc-worldgen
 
+## 0.10.0
+
+### Minor Changes
+
+- Add `planBonusChestForSpawn`, which plans one chest and four torches 2 to 4 blocks from the world spawn point as a `SpawnAnchoredPlan`. The chest is a V3 `loot-chest` marker with the new `bonus-chest` loot table and structure kind; the chunk format version stays 3. `applyNaturalStructurePlansToChunk` now accepts `SpawnAnchoredPlan` as well as `NaturalStructurePlan`.
+
+- Ocean kelp and seagrass placement now follows the reference rules: kelp (1 to 8 blocks, with two water cells of clearance above each block) rolls at 0.16 per ocean column, and a column without kelp rolls seagrass at 0.22. Only the OCEAN biome carries aquatic plants. Generated terrain changes for every seed.
+
+### Patch Changes
+
+- Narrow the `bonus-chest` loot table to `SpawnAnchoredPlan` markers so region-grid plans cannot carry it, and add boundary and compatibility tests for the bonus chest. A chunk that holds a `bonus-chest` marker cannot be read by a reader older than the release that added it: its closed marker lists reject the new literal and the whole chunk fails to decode.
+
 ## 0.9.3
 
 ### Patch Changes
