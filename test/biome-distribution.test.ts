@@ -390,3 +390,21 @@ describe('the public biome and terrain-column queries', () => {
     )
   }))
 })
+
+describe("fixed-seed biome grid", () => {
+  it.effect("stores the expected biome at each chunk corner", () =>
+    Effect.sync(() => {
+      const seed = noiseSeed(20260726)
+      const samples = [
+        { cx: 5, cz: 7, expected: ["snowy_plains", "desert", "snowy_plains", "desert"] },
+        { cx: -8, cz: 8, expected: ["lukewarm_ocean", "ocean", "lukewarm_ocean", "ocean"] },
+      ]
+      for (const { cx, cz, expected } of samples) {
+        const chunk = Result.getOrThrow(generateChunkAt(seed, chunkAxis(cx), chunkAxis(cz), { decorate: false }))
+        const repeated = Result.getOrThrow(generateChunkAt(seed, chunkAxis(cx), chunkAxis(cz), { decorate: false }))
+        expect(repeated.biomes).toStrictEqual(chunk.biomes)
+        expect([0, 15, 240, 255].map((index) => chunk.biomes[index])).toStrictEqual(expected)
+      }
+    }),
+  )
+})
