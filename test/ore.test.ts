@@ -4,6 +4,7 @@ import { Effect } from 'effect'
 import type { BiomeType } from '@nerima-games/mc-kernel/domain/biome'
 import type { ChunkCoord } from '@nerima-games/mc-kernel/domain/coordinates'
 import { BLOCK } from '../src/domain/biome'
+import { CAVE_CEILING_Y, CAVE_FLOOR_Y } from '../src/domain/carver'
 import { BEDROCK_Y, blockIndex, CHUNK_HEIGHT, CHUNK_SIZE_XZ, DEEPSLATE_CEILING } from '../src/domain/constants'
 import {
   DEEPSLATE_ORE_BLOCK,
@@ -585,6 +586,37 @@ describe('vein growth', () => {
       expect(blocks[blockIndex(8, 29, 8)]).toBe(BLOCK.DIRT)
       expect(blocks[blockIndex(8, 31, 8)]).toBe(BLOCK.GRAVEL)
       expect(blocks[blockIndex(8, 30, 7)]).toBe(BLOCK.AIR)
+    }),
+  )
+})
+
+describe("generated caves and ores", () => {
+  it.effect("preserves cave air and coal ore across repeated chunk generation", () =>
+    Effect.sync(() => {
+      const seed = noiseSeed(20260726)
+      const chunk = generateChunkAt(seed, chunkAxis(3), chunkAxis(5))
+      const repeated = generateChunkAt(seed, chunkAxis(3), chunkAxis(5))
+      const neighbour = generateChunkAt(seed, chunkAxis(4), chunkAxis(5))
+      expect(repeated.blocks).toStrictEqual(chunk.blocks)
+      expect(repeated.biomes).toStrictEqual(chunk.biomes)
+      let caveAir = 0
+      let coal = 0
+      for (let x = 0; x < CHUNK_SIZE_XZ; x += 1) {
+        for (let z = 0; z < CHUNK_SIZE_XZ; z += 1) {
+          for (let y = 0; y < CHUNK_HEIGHT; y += 1) {
+            const block = chunk.blocks[blockIndex(x, y, z)]
+            if (block === BLOCK.AIR && y >= CAVE_FLOOR_Y && y <= CAVE_CEILING_Y) caveAir += 1
+            if (block === ORE_BLOCK.COAL) coal += 1
+          }
+          expect(chunk.blocks[blockIndex(x, BEDROCK_Y, z)]).toBe(BLOCK.BEDROCK)
+          expect(neighbour.blocks[blockIndex(x, BEDROCK_Y, z)]).toBe(BLOCK.BEDROCK)
+          expect(chunk.blocks[blockIndex(x, CHUNK_HEIGHT - 1, z)]).toBe(BLOCK.AIR)
+        }
+      }
+      expect(chunk.blocks[blockIndex(0, 40, 0)]).toBe(BLOCK.AIR)
+      expect(chunk.blocks[blockIndex(5, 42, 10)]).toBe(ORE_BLOCK.COAL)
+      expect(caveAir).toBe(931)
+      expect(coal).toBe(68)
     }),
   )
 })
