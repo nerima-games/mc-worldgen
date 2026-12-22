@@ -18,7 +18,12 @@ overrides:
   # Keep Vitest 5's mocker aligned while applying patched transitive releases.
   '@vitest/mocker': '5.0.5'
   source-map-js: '1.2.2'
-  vite: '7.3.7'
+  # GHSA-p4f5-76q4-ffq7: vite before 7.3.8 allows remote code execution through
+  # a network-exposed development server. It is pulled in by vitest.
+  vite: '7.3.8'
+  # GHSA-rfgr-cjwv-66j6: semver before 7.8.6 has a ReDoS in range parsing.
+  # It is pulled in by @changesets/cli.
+  semver: '7.8.6'
   # @changesets/cli 3.0.3 still resolves vulnerable releases through this chain.
   launch-editor: '2.14.2'
   shell-quote: '1.11.0'
