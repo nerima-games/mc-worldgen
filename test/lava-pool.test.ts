@@ -111,6 +111,19 @@ const isSealed = (
   return true
 }
 
+/**
+ * Components that touch the edge of the scanned window have neighbours the
+ * test did not load, so their seal cannot be judged here. Everything else
+ * lives entirely inside the window and must be sealed.
+ */
+const touchesWindowEdge = (component: LavaComponent): boolean =>
+  component.minX <= WINDOW_MIN
+  || component.maxX >= WINDOW_MIN + WINDOW_BLOCKS - 1
+  || component.minZ <= WINDOW_MIN
+  || component.maxZ >= WINDOW_MIN + WINDOW_BLOCKS - 1
+  || component.minY <= 0
+  || component.maxY >= CHUNK_HEIGHT - 1
+
 const loadWindowBlocks = (seedNumber: number): Uint16Array => {
   const blocks = new Uint16Array(LAVA_VOLUME)
   const seed = noiseSeed(seedNumber)
@@ -260,7 +273,7 @@ describe('underground lava pools (Q17 option A)', () => {
   // under v8 coverage instrumentation. The module-level scan cache keeps the
   // later all-seed checks cheap.
   it.each(SEED_NUMBERS)(
-    'puts a connected pool of at least 10 lava sources within 64 blocks of spawn for seed %i',
+    'puts a connected sealed pool of at least 10 lava sources within 64 blocks of spawn for seed %i',
     (seedNumber) => {
       const scan = scanSeed(seedNumber)
       const qualifying = qualifyingComponents(scan)
@@ -273,8 +286,17 @@ describe('underground lava pools (Q17 option A)', () => {
       expect(nearest.maxY).toBeLessThanOrEqual(MAX_POOL_Y)
       expect(nearest.sealed, `seed ${String(seedNumber)} pool is not sealed`).toBe(true)
 
+      const sealedComponents = scan.components.filter((component) => !touchesWindowEdge(component))
+      const skippedEdgeComponents = scan.components.length - sealedComponents.length
+      for (const component of sealedComponents) {
+        expect(
+          component.sealed,
+          `seed ${String(seedNumber)} lava component x=${String(component.minX)}..${String(component.maxX)} z=${String(component.minZ)}..${String(component.maxZ)} y=${String(component.minY)}..${String(component.maxY)} is not sealed`,
+        ).toBe(true)
+      }
+
       process.stdout.write(
-        `lava pool seed ${String(seedNumber)} distance=${nearest.minDistance.toFixed(1)} size=${String(nearest.size)} y=${String(nearest.minY)}..${String(nearest.maxY)}\n`,
+        `lava pool seed ${String(seedNumber)} distance=${nearest.minDistance.toFixed(1)} size=${String(nearest.size)} y=${String(nearest.minY)}..${String(nearest.maxY)} sealed=${String(sealedComponents.length)} skippedEdge=${String(skippedEdgeComponents)}\n`,
       )
     },
   )
