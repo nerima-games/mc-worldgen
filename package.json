@@ -1,6 +1,6 @@
 {
   "name": "@nerima-games/mc-worldgen",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "type": "module",
   "description": "World generation for the nerima-games Minecraft-clone rebuild: biome classification, deterministic terrain, carvers, vegetation, structures, chunk lifecycle and the light grid. No renderer, ever.",
   "homepage": "https://github.com/nerima-games/mc-worldgen#readme",
@@ -70,7 +70,7 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:repro"
   },
   "dependencies": {
-    "@nerima-games/mc-kernel": "0.17.0",
+    "@nerima-games/mc-kernel": "0.20.0",
     "@nerima-games/mc-noise": "0.7.0",
     "@nerima-games/mc-save": "0.8.0",
     "effect": "4.0.5"
