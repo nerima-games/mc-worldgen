@@ -243,13 +243,16 @@ describe('stronghold plan', () => {
     expect(planned.value.dimension).toBe('overworld')
     expect(planned.value.origin).toEqual({ x: site.x, y: STRONGHOLD_FLOOR_Y, z: site.z })
     expect(planned.value.blocks).toEqual(direct.mutations.map(({ block, x, y, z }) => ({ block, x, y, z })))
-    expect(planned.value.markers).toEqual(direct.frames.map(({ eye, facing, x, y, z }) => ({
-      eye,
-      facing,
-      kind: 'end-portal-frame',
-      x,
-      y,
-      z,
-    })))
+    expect(planned.value.markers).toEqual([
+      ...direct.frames.map(({ eye, facing, x, y, z }) => ({
+        eye,
+        facing,
+        kind: 'end-portal-frame',
+        x,
+        y,
+        z,
+      })),
+      { kind: 'loot-chest', lootTable: 'stronghold', x: direct.chest.x, y: direct.chest.y, z: direct.chest.z },
+    ])
   }))
 })
