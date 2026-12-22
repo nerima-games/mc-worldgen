@@ -86,6 +86,8 @@ export const ORE_MAX_Y: number = CHUNK_HEIGHT - LAST_BLOCK_OFFSET
 export const ORE_MIN_Y_FLOOR: number = WORLD_MIN_Y
 
 export type OreDistribution = 'uniform' | 'trapezoid'
+/** The height-provider fields shared by every configured ore-blob feature. */
+export type OreHeightConfig = Pick<OreConfig, 'distribution' | 'plateau'>
 type OreBiomeRule = 'badlands' | 'mountain' | 'not-dripstone-caves'
 type OreFeature =
   | 'coal-lower' | 'coal-upper'
@@ -164,14 +166,29 @@ const FINALIZE_MIX_PRIME_2 = 0x846ca68b
 const FINALIZE_MIX_SHIFT_2 = 15
 const FINALIZE_MIX_SHIFT_3 = 16
 const noiseSeedFromUint32 = Brand.nominal<NoiseSeed>()
+type OreStreamFeatureName = OreConfig['feature'] | 'gravel'
 
-export const oreStreamSeed = (seed: NoiseSeed, config: OreConfig, baseWorldX: number, baseWorldZ: number): NoiseSeed => {
-  let hash: number = channelSeed(seed, `ore-${config.feature}`)
+const mixOreStreamSeed = (
+  seed: NoiseSeed,
+  featureName: OreStreamFeatureName,
+  baseWorldX: number,
+  baseWorldZ: number,
+): NoiseSeed => {
+  let hash: number = channelSeed(seed, `ore-${featureName}`)
   hash = (Math.imul(baseWorldX | INT32_ZERO, WORLD_X_MIX_PRIME) ^ Math.imul(baseWorldZ | INT32_ZERO, WORLD_Z_MIX_PRIME) ^ hash) >>> INT32_ZERO
   hash = Math.imul(hash ^ (hash >>> FINALIZE_MIX_SHIFT_1), FINALIZE_MIX_PRIME_1) >>> INT32_ZERO
   hash = Math.imul(hash ^ (hash >>> FINALIZE_MIX_SHIFT_2), FINALIZE_MIX_PRIME_2) >>> INT32_ZERO
   return noiseSeedFromUint32((hash ^ (hash >>> FINALIZE_MIX_SHIFT_3)) >>> INT32_ZERO)
 }
+
+export const oreFeatureStreamSeed = (
+  seed: NoiseSeed,
+  featureName: OreStreamFeatureName,
+  coord: ChunkCoord,
+): NoiseSeed => mixOreStreamSeed(seed, featureName, coord.cx * CHUNK_SIZE_XZ, coord.cz * CHUNK_SIZE_XZ)
+
+export const oreStreamSeed = (seed: NoiseSeed, config: OreConfig, baseWorldX: number, baseWorldZ: number): NoiseSeed =>
+  mixOreStreamSeed(seed, config.feature, baseWorldX, baseWorldZ)
 
 const MIN_SPAN = 0
 const INCLUSIVE_RANGE_ADJUSTMENT = 1
@@ -184,7 +201,7 @@ const sampleUniformOreY = (yMin: number, span: number, next: () => number): numb
 }
 
 const sampleTrapezoidOreY = (
-  config: OreConfig,
+  config: OreHeightConfig,
   yMin: number,
   span: number,
   next: () => number,
@@ -198,7 +215,7 @@ const sampleTrapezoidOreY = (
 }
 
 /** Draw one Y using the vanilla uniform or trapezoid height provider. */
-export const sampleOreY = (config: OreConfig, yMin: number, yMax: number, next: () => number): number => {
+export const sampleOreY = (config: OreHeightConfig, yMin: number, yMax: number, next: () => number): number => {
   const span = yMax - yMin
   if (span <= MIN_SPAN) {
     return yMin

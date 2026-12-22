@@ -42,8 +42,12 @@ const SHAPE_DEPTH_STEP = ONE
 const NO_OFFSET = 0
 
 const ORE_ID_SET: ReadonlySet<number> = new Set(ORE_IDS)
+// Gravel is ordinary solid overworld terrain produced before this pass.
+// It becomes lava in a pool cell exactly as stone does.
+// Ores stay out of this set; fillPoolCell preserves them by id.
 const LAVA_HOST_BLOCKS: ReadonlySet<number> = new Set([
   BLOCK.AIR,
+  BLOCK.GRAVEL,
   BLOCK.STONE,
   BLOCK.DEEPSLATE,
   BLOCK.WATER,

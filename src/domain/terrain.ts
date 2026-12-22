@@ -116,6 +116,7 @@ import type { UnsupportedBiomeCategory } from './biome-classifier.js'
 import { blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
 import { carveRavines } from './ravine.js'
 import { createTerrainDensityGrid } from './density-grid.js'
+import { placeGravelBlobs } from './gravel.js'
 import { placeLavaPools } from './lava-pool.js'
 import { placeOres } from './ore.js'
 type TerrainDensityGrid = ReturnType<typeof createTerrainDensityGrid>
@@ -757,6 +758,11 @@ const placeOresAndDecorate = (
   // Ore goes in AFTER carving, so that a cave wall can expose a vein, and it is
   // NOT behind `decorate` — ore is stone, not decoration. See `domain/ore.ts`.
   placeOres(context.blocks, context.seed, context.coord, context.biomes)
+  // Gravel fills only stone and deepslate cells the ore pass left.
+  // This pass cannot remove or move an existing ore vein.
+  // Lava pools run later and treat gravel as an ordinary solid host.
+  // They keep their pools unchanged.
+  placeGravelBlobs(context.blocks, context.seed, context.coord)
 
   if (options.decorate !== false) {
     decorateChunk(context)

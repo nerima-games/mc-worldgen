@@ -346,7 +346,7 @@ describe('underground lava pools (Q17 option A)', () => {
     }
   })
 
-  it('does not replace ore cells in a pool location', () => {
+  it('does not replace ore cells in a pool location and treats gravel as an ordinary host', () => {
     const seed = noiseSeed(0)
     let blocks: Uint16Array | undefined
     let coord: Readonly<{ cx: ReturnType<typeof chunkAxis>; cz: ReturnType<typeof chunkAxis> }> | undefined
@@ -403,5 +403,15 @@ describe('underground lava pools (Q17 option A)', () => {
       placeLavaPools(withOre, seed, coord)
       expect(withOre[shellIndex]).toBe(oreId)
     }
+
+    const withGravelInBowl = blocks.slice()
+    withGravelInBowl[oreIndex] = BLOCK.GRAVEL
+    placeLavaPools(withGravelInBowl, seed, coord)
+    expect(withGravelInBowl[oreIndex]).toBe(BLOCK.LAVA)
+
+    const withGravelInShell = blocks.slice()
+    withGravelInShell[shellIndex] = BLOCK.GRAVEL
+    placeLavaPools(withGravelInShell, seed, coord)
+    expect(withGravelInShell[shellIndex]).toBe(BLOCK.DEEPSLATE)
   })
 })
