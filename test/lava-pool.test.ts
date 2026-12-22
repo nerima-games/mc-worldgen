@@ -252,10 +252,16 @@ const qualifyingComponents = (scan: SeedScan): ReadonlyArray<LavaComponent> =>
       && component.minDistance <= MAX_HORIZONTAL_DISTANCE,
   )
 
+const SEED_NUMBERS: ReadonlyArray<number> = Array.from({ length: 20 }, (_, index) => index)
+
 describe('underground lava pools (Q17 option A)', () => {
-  it('puts a connected pool of at least 10 lava sources within 64 blocks of spawn for seeds 0-19', () => {
-    const report: Array<string> = []
-    for (let seedNumber = 0; seedNumber < 20; seedNumber += 1) {
+  // One test per seed: scanning a seed generates 64 chunks and takes long
+  // enough that a single test looping over all 20 would hit the 60s timeout
+  // under v8 coverage instrumentation. The module-level scan cache keeps the
+  // later all-seed checks cheap.
+  it.each(SEED_NUMBERS)(
+    'puts a connected pool of at least 10 lava sources within 64 blocks of spawn for seed %i',
+    (seedNumber) => {
       const scan = scanSeed(seedNumber)
       const qualifying = qualifyingComponents(scan)
       expect(qualifying.length, `seed ${String(seedNumber)} has no qualifying pool`).toBeGreaterThan(0)
@@ -267,12 +273,11 @@ describe('underground lava pools (Q17 option A)', () => {
       expect(nearest.maxY).toBeLessThanOrEqual(MAX_POOL_Y)
       expect(nearest.sealed, `seed ${String(seedNumber)} pool is not sealed`).toBe(true)
 
-      report.push(
-        `seed ${String(seedNumber)} distance=${nearest.minDistance.toFixed(1)} size=${String(nearest.size)} y=${String(nearest.minY)}..${String(nearest.maxY)}`,
+      process.stdout.write(
+        `lava pool seed ${String(seedNumber)} distance=${nearest.minDistance.toFixed(1)} size=${String(nearest.size)} y=${String(nearest.minY)}..${String(nearest.maxY)}\n`,
       )
-    }
-    process.stdout.write(`\nlava pools (default spawn, horizontal 128x128 block window):\n${report.join('\n')}\n`)
-  })
+    },
+  )
 
   it('never puts lava above y 10 in the inspected window', () => {
     for (let seedNumber = 0; seedNumber < 20; seedNumber += 1) {
