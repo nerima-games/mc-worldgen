@@ -43,6 +43,7 @@ const GRAVEL_FEATURE_NAME = 'gravel'
 const GRAVEL_ATTEMPT_START = 0
 const GRAVEL_ATTEMPT_STEP = 1
 const GRAVEL_HEIGHT: OreHeightConfig = { distribution: GRAVEL_DISTRIBUTION }
+type GravelNext = () => number
 
 const gravelHostAt = (y: number): BlockId => {
   if (y < DEEPSLATE_CEILING) {
@@ -52,11 +53,10 @@ const gravelHostAt = (y: number): BlockId => {
 }
 
 /** Draw one seed Y from the vanilla range, before the stored-height clip. */
-export const sampleGravelY = (next: () => number): number =>
-  sampleOreY(GRAVEL_HEIGHT, GRAVEL_MIN_Y, GRAVEL_MAX_Y, next)
+const sampleGravelY = (next: GravelNext): number => sampleOreY(GRAVEL_HEIGHT, GRAVEL_MIN_Y, GRAVEL_MAX_Y, next)
 
 /** Place one gravel-blob attempt with a supplied random stream. */
-export const placeGravelAttempt = (blocks: Uint16Array, next: () => number): void => {
+export const placeGravelAttempt = (blocks: Uint16Array, next: GravelNext): void => {
   const seedX = Math.floor(next() * CHUNK_SIZE_XZ)
   const seedY = sampleGravelY(next)
   const seedZ = Math.floor(next() * CHUNK_SIZE_XZ)
@@ -84,9 +84,7 @@ export const placeGravelAttempt = (blocks: Uint16Array, next: () => number): voi
 
 /** Place all vanilla gravel-blob attempts for one chunk, in place. */
 export const placeGravelBlobs = (blocks: Uint16Array, seed: NoiseSeed, coord: ChunkCoord): void => {
-  const next = mulberry32(
-    oreFeatureStreamSeed(seed, GRAVEL_FEATURE_NAME, coord.cx * CHUNK_SIZE_XZ, coord.cz * CHUNK_SIZE_XZ),
-  )
+  const next = mulberry32(oreFeatureStreamSeed(seed, GRAVEL_FEATURE_NAME, coord))
   for (let attempt = GRAVEL_ATTEMPT_START; attempt < GRAVEL_ATTEMPTS_PER_CHUNK; attempt += GRAVEL_ATTEMPT_STEP) {
     placeGravelAttempt(blocks, next)
   }

@@ -166,10 +166,11 @@ const FINALIZE_MIX_PRIME_2 = 0x846ca68b
 const FINALIZE_MIX_SHIFT_2 = 15
 const FINALIZE_MIX_SHIFT_3 = 16
 const noiseSeedFromUint32 = Brand.nominal<NoiseSeed>()
+type OreStreamFeatureName = OreConfig['feature'] | 'gravel'
 
-export const oreFeatureStreamSeed = (
+const mixOreStreamSeed = (
   seed: NoiseSeed,
-  featureName: string,
+  featureName: OreStreamFeatureName,
   baseWorldX: number,
   baseWorldZ: number,
 ): NoiseSeed => {
@@ -180,8 +181,14 @@ export const oreFeatureStreamSeed = (
   return noiseSeedFromUint32((hash ^ (hash >>> FINALIZE_MIX_SHIFT_3)) >>> INT32_ZERO)
 }
 
+export const oreFeatureStreamSeed = (
+  seed: NoiseSeed,
+  featureName: OreStreamFeatureName,
+  coord: ChunkCoord,
+): NoiseSeed => mixOreStreamSeed(seed, featureName, coord.cx * CHUNK_SIZE_XZ, coord.cz * CHUNK_SIZE_XZ)
+
 export const oreStreamSeed = (seed: NoiseSeed, config: OreConfig, baseWorldX: number, baseWorldZ: number): NoiseSeed =>
-  oreFeatureStreamSeed(seed, config.feature, baseWorldX, baseWorldZ)
+  mixOreStreamSeed(seed, config.feature, baseWorldX, baseWorldZ)
 
 const MIN_SPAN = 0
 const INCLUSIVE_RANGE_ADJUSTMENT = 1

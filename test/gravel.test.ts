@@ -20,7 +20,6 @@ import {
   GRAVEL_MIN_Y,
   placeGravelAttempt,
   placeGravelBlobs,
-  sampleGravelY,
 } from '../src/domain/gravel'
 import { ORE_BLOCK } from '../src/domain/ore'
 import { chunkAxis, noiseSeed, validatedChunkCoord } from './fixtures/validated-inputs'
@@ -77,25 +76,27 @@ describe('underground gravel blobs (Java Edition ore_gravel)', () => {
       expect(GRAVEL_MAX_Y).toBe(320)
       expect(GRAVEL_DISTRIBUTION).toBe('uniform')
       expect(GRAVEL_HOST_BLOCKS).toStrictEqual([BLOCK.STONE, BLOCK.DEEPSLATE])
-
-      expect(sampleGravelY(() => 0)).toBe(GRAVEL_MIN_Y)
-      expect(sampleGravelY(() => 0.999999)).toBe(GRAVEL_MAX_Y)
     }),
   )
 
-  it.effect('skips out-of-buffer height draws instead of clamping them into the band', () =>
+  it.effect('draws the inclusive stored endpoints and skips out-of-buffer height draws', () =>
     Effect.sync(() => {
-      const nextWith = (values: ReadonlyArray<number>): (() => number) => {
+      const nextWith = (values: ReadonlyArray<number>, fallback?: number): (() => number) => {
         let index = 0
         return () => {
           const value = values[index]
           index += 1
           if (value === undefined) {
-            throw new Error('gravel attempt consumed more draws than expected')
+            if (fallback === undefined) {
+              throw new Error('gravel attempt consumed more draws than expected')
+            }
+            return fallback
           }
           return value
         }
       }
+      const nextDrawForY = (y: number): number =>
+        (y - GRAVEL_MIN_Y + 0.5) / (GRAVEL_MAX_Y - GRAVEL_MIN_Y + 1)
 
       const below = new Uint16Array(BLOCK_COUNT).fill(BLOCK.DEEPSLATE)
       placeGravelAttempt(below, nextWith([0.5, 0, 0.5]))
@@ -104,6 +105,14 @@ describe('underground gravel blobs (Java Edition ore_gravel)', () => {
       const above = new Uint16Array(BLOCK_COUNT).fill(BLOCK.STONE)
       placeGravelAttempt(above, nextWith([0.5, 0.999999, 0.5]))
       expect(countGravel(above)).toBe(0)
+
+      const lowestStored = new Uint16Array(BLOCK_COUNT).fill(BLOCK.DEEPSLATE)
+      placeGravelAttempt(lowestStored, nextWith([0.5, nextDrawForY(0), 0.5], 0.5))
+      expect(lowestStored[blockIndex(8, 0, 8)]).toBe(BLOCK.GRAVEL)
+
+      const highestStored = new Uint16Array(BLOCK_COUNT).fill(BLOCK.STONE)
+      placeGravelAttempt(highestStored, nextWith([0.5, nextDrawForY(CHUNK_HEIGHT - 1), 0.5], 0.5))
+      expect(highestStored[blockIndex(8, CHUNK_HEIGHT - 1, 8)]).toBe(BLOCK.GRAVEL)
     }),
   )
 
