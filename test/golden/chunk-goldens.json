@@ -525,18 +525,18 @@
       "cx": 5,
       "cz": -6,
       "decorate": true,
-      "blocksSha256": "cc3d94b4a8c361d1272e3283900a94a73c597efe9d722a0ae2348cdaa8cf9679",
+      "blocksSha256": "8c2f9ae541114aa42cb45083c10f692321c829d1ff0e2b1d3798e09142f8854d",
       "biomesSha256": "9d6ee08a0adc277cfc2dbc1c15a3944f4b1edb0c96080fb726e20ef03d5f85c7",
       "summary": {
         "blockCounts": {
-          "AIR": 55469,
+          "AIR": 55418,
           "BEDROCK": 256,
-          "DEEPSLATE": 1263,
+          "DEEPSLATE": 1291,
           "DIRT": 1012,
           "GRASS": 256,
           "GRAVEL": 0,
           "ICE": 0,
-          "LAVA": 0,
+          "LAVA": 23,
           "LEAVES": 15,
           "LOG": 4,
           "OBSIDIAN": 0,
@@ -646,7 +646,7 @@
           "min": 67,
           "max": 85
         },
-        "caveBandAir": 8929,
+        "caveBandAir": 8878,
         "ravineCutColumns": 0
       }
     },
@@ -1839,18 +1839,18 @@
       "cx": 4,
       "cz": 9,
       "decorate": true,
-      "blocksSha256": "71b8705117af9ded7a0d087ebf533055234c94145ace7ec2772527fe4de08fc6",
+      "blocksSha256": "034a93125836e2814a266ffd0b8de9fea32cfb86f3dcd98c9de8424c76b85014",
       "biomesSha256": "22b97b0d6b5e9cf227b0b8c5218b564e55145d58061d0b64c4f3ea7b691d1d48",
       "summary": {
         "blockCounts": {
           "AIR": 51212,
           "BEDROCK": 256,
-          "DEEPSLATE": 3776,
+          "DEEPSLATE": 3679,
           "DIRT": 0,
           "GRASS": 0,
           "GRAVEL": 0,
           "ICE": 0,
-          "LAVA": 0,
+          "LAVA": 97,
           "LEAVES": 0,
           "LOG": 0,
           "OBSIDIAN": 0,

@@ -116,6 +116,7 @@ import type { UnsupportedBiomeCategory } from './biome-classifier.js'
 import { blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
 import { carveRavines } from './ravine.js'
 import { createTerrainDensityGrid } from './density-grid.js'
+import { placeLavaPools } from './lava-pool.js'
 import { placeOres } from './ore.js'
 type TerrainDensityGrid = ReturnType<typeof createTerrainDensityGrid>
 
@@ -779,7 +780,10 @@ const runTerrainPassesBeforeStructures = (
 ): void => {
   generateColumns(context, sampler)
   carveCavesWithValidatedMargin(context.blocks, context.seed, context.coord, carveOptions.waterFloorMargin)
-  return placeOresAndDecorate(context, options)
+  placeOresAndDecorate(context, options)
+  // Lava pools come after ravines: no later carver opens their sealed sides.
+  // They come before structures: structure cells still win.
+  placeLavaPools(context.blocks, context.seed, context.coord)
 }
 
 const generateValidatedChunk = (
