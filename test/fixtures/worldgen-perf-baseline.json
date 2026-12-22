@@ -380,7 +380,7 @@
         "cz": -6
       },
       "coverage": {
-        "caveBandAir": 8929,
+        "caveBandAir": 8878,
         "mountainBiomeColumns": 0,
         "naturalStructureIds": 0,
         "naturalStructureMarkers": 0,
@@ -392,10 +392,10 @@
       },
       "hashes": {
         "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
-        "blocksSha256": "cc3d94b4a8c361d1272e3283900a94a73c597efe9d722a0ae2348cdaa8cf9679",
+        "blocksSha256": "8c2f9ae541114aa42cb45083c10f692321c829d1ff0e2b1d3798e09142f8854d",
         "biomesSha256": "7040fd9dd3dd60b1f6e310bd0ec8f1e48fe65289b426d22034d9d6aa9bc1dd67",
-        "chunkFormatV3PayloadSha256": "0c161329b010ac1274699a261a83a28bd1c8058c21fbc54fcc99ba76abc45ccd",
-        "integrityMetadataSha256": "f5d7b651f1870b1cd112edd1216c22f6324344b5995c35686b86a47cc3fd93f8",
+        "chunkFormatV3PayloadSha256": "f04f45c78cfbaf3538749a850df07f25dd3f0f084692859ba7e2e3b67265523e",
+        "integrityMetadataSha256": "54eedb5beb6d5177edf677256d53d7201dbd3372c9d93185dbb273ffd9b276f4",
         "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
       },
       "seed": 20260726
@@ -419,10 +419,10 @@
       },
       "hashes": {
         "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
-        "blocksSha256": "71b8705117af9ded7a0d087ebf533055234c94145ace7ec2772527fe4de08fc6",
+        "blocksSha256": "034a93125836e2814a266ffd0b8de9fea32cfb86f3dcd98c9de8424c76b85014",
         "biomesSha256": "7c0fcb8af8e4e03840f218f9b6cee6004d480057d3a9a82ec2ab8b3240ff9140",
-        "chunkFormatV3PayloadSha256": "05cf05b4ecc48d9dfea4c6bc0728231f42cdb32a326ee7590da4ebdc72d352dd",
-        "integrityMetadataSha256": "2bc26a4d689601656f540702ee13da02ad3abda34aeeb575b7f95134504c3426",
+        "chunkFormatV3PayloadSha256": "3b705a22c76970461864bd72c2722a5e860f5e5fbe1751eb46da13b2e00fef85",
+        "integrityMetadataSha256": "f0ccab8726d276a612062164637b1b97ff572924ce605fe51ef39a878fec6971",
         "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
       },
       "seed": 20260726
@@ -527,10 +527,10 @@
       },
       "hashes": {
         "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
-        "blocksSha256": "41907a3f3104cef057f5ef935d52e82ce4df02294b870b627823b1a2913b15f3",
+        "blocksSha256": "7cdcbd1c69fa7282cb7bbecfa5262e0467dbe93042d9423fc2f70977b77e5b8c",
         "biomesSha256": "f00a12eefb2b7b863b1fc229ac4809ec9e96d652c4069f75038f9a45de17014a",
-        "chunkFormatV3PayloadSha256": "a63849c398f537361155b47f82f3a42a6b2f6427039b082d02afb57459386b99",
-        "integrityMetadataSha256": "53bdb4f24ec224c9bf04788abc9157457a28d18dfa61aa6ef784a06a654df38c",
+        "chunkFormatV3PayloadSha256": "dac21f7955728cc5419811c4876d591961906ccd4acfce63d3660351c7c089c5",
+        "integrityMetadataSha256": "ceb971112aec845f927a38a0268061f242f270fcccd27c517e54e8fb1dd4b417",
         "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
       },
       "seed": 20260726
@@ -623,7 +623,7 @@
         "cz": -6
       },
       "coverage": {
-        "caveBandAir": 3237,
+        "caveBandAir": 3153,
         "mountainBiomeColumns": 0,
         "naturalStructureIds": 0,
         "naturalStructureMarkers": 0,
@@ -635,10 +635,10 @@
       },
       "hashes": {
         "blockStatesSha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
-        "blocksSha256": "a43557cd052156ad7b3ec39428cb117376173087a77c32d2dcf0c991a4709fa5",
+        "blocksSha256": "cdd9552ca7cccebfc5517547fcd4d4c99b7641144da82aeded248532ecd9b803",
         "biomesSha256": "b27376fc5a2108a79282f3c7eac74a7a9b56702c7e6b52e0a642355063171c99",
-        "chunkFormatV3PayloadSha256": "e34ab42008dca907ea3834f916ca2d5275501cf040362ba7e0586d5650ac4184",
-        "integrityMetadataSha256": "7f451485ea6a8c71c4869b2c87fe9d09cbb2555924f69e0b545ee73fc8db3242",
+        "chunkFormatV3PayloadSha256": "ab62357dccfcaef18ba722206f3145df4e94a7e67c4ae9b72c3a8a555357f9f7",
+        "integrityMetadataSha256": "d5b68385ec6975a7cbebad4fd2706ecdbc5177b377dff0ede60eb8531ffd07eb",
         "naturalStructuresSha256": "e7d1f61c65ad3329e440dc69d8bd9a2b5b527ba789dca0026edf52e65748ad35"
       },
       "seed": 4242
