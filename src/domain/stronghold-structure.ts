@@ -39,7 +39,7 @@ const finishStrongholdPlan = ({ region, seed, site, stronghold }: StrongholdPlan
       z: mutation.z,
     }),
   )
-  const markers = stronghold.frames.map((frame): NaturalStructureMarker => Object.freeze({
+  const frameMarkers = stronghold.frames.map((frame): NaturalStructureMarker => Object.freeze({
     eye: frame.eye,
     facing: frame.facing,
     kind: 'end-portal-frame',
@@ -47,6 +47,13 @@ const finishStrongholdPlan = ({ region, seed, site, stronghold }: StrongholdPlan
     y: frame.y,
     z: frame.z,
   }))
+  const chestMarker: NaturalStructureMarker = Object.freeze({
+    kind: 'loot-chest',
+    lootTable: 'stronghold',
+    x: stronghold.chest.x,
+    y: stronghold.chest.y,
+    z: stronghold.chest.z,
+  })
   return finishPlanFromValidatedPlacements(
     {
       dimension: 'overworld',
@@ -56,7 +63,7 @@ const finishStrongholdPlan = ({ region, seed, site, stronghold }: StrongholdPlan
       region,
     },
     blocks,
-    markers,
+    [...frameMarkers, chestMarker],
   )
 }
 

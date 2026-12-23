@@ -463,7 +463,7 @@ const ChunkBiomesSchema = boundedArray(literals(CHUNK_BIOMES), CHUNK_BIOME_COUNT
   })),
 )
 
-const NaturalStructureKindSchema = literals(['ancient-city', 'buried-treasure', 'desert-pyramid', 'desert-well', 'igloo', 'jungle-pyramid', 'mineshaft', 'ocean-monument', 'ocean-ruin', 'pillager-outpost', 'shipwreck', 'stronghold', 'swamp-hut', 'trail-ruins', 'trial-chambers', 'village', 'woodland-mansion', 'ruined-nether-portal', 'nether-fortress', 'bastion-remnant', 'end-city', 'bonus-chest'])
+const NaturalStructureKindSchema = literals(['ancient-city', 'buried-treasure', 'desert-pyramid', 'desert-well', 'igloo', 'jungle-pyramid', 'mineshaft', 'ocean-monument', 'ocean-ruin', 'pillager-outpost', 'shipwreck', 'stronghold', 'swamp-hut', 'trail-ruins', 'trial-chambers', 'village', 'woodland-mansion', 'woodland-mansion-single-chunk', 'ruined-nether-portal', 'nether-fortress', 'bastion-remnant', 'end-city', 'bonus-chest'])
 
 const NaturalStructureMarkerFields = {
   structureId: ChunkMetadataIdSchema,
@@ -483,7 +483,7 @@ const AppliedNaturalStructureMarkerSchema: Schema.Codec<AppliedNaturalStructureM
   Schema.Struct({
     ...NaturalStructureMarkerFields,
     kind: Schema.Literal('loot-chest'),
-    lootTable: literals(['ancient-city', 'buried-treasure', 'desert-pyramid', 'igloo', 'jungle-pyramid', 'mineshaft', 'ocean-monument', 'ocean-ruin', 'pillager-outpost', 'shipwreck', 'stronghold', 'swamp-hut', 'trail-ruins', 'trial-chambers', 'village', 'woodland-mansion', 'ruined-nether-portal', 'nether-fortress', 'bastion-remnant', 'end-city', 'end-ship']),
+    lootTable: literals(['ancient-city', 'buried-treasure', 'desert-pyramid', 'igloo', 'jungle-pyramid', 'mineshaft', 'ocean-monument', 'ocean-ruin', 'pillager-outpost', 'shipwreck', 'stronghold', 'swamp-hut', 'trail-ruins', 'trial-chambers', 'village', 'woodland-mansion', 'woodland-mansion-single-chunk', 'ruined-nether-portal', 'nether-fortress', 'bastion-remnant', 'end-city', 'end-ship']),
   }),
   Schema.Struct({
     ...NaturalStructureMarkerFields,
