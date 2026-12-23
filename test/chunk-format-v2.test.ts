@@ -38,9 +38,9 @@ const legacyEnvelope = saveEnvelope(
 )
 
 describe('CHUNK_FORMAT_V2: the pre-state format, kept as a read path', () => {
-  it('CF-V2-0: the legacy format is version 2 and the current format is version 3', () => {
+  it('CF-V2-0: the legacy format is version 2 and the current format is version 4', () => {
     expect(CHUNK_FORMAT_V2.version).toBe(2)
-    expect(CHUNK_FORMAT.version).toBe(3)
+    expect(CHUNK_FORMAT.version).toBe(4)
     expect(CHUNK_FORMAT_V2.name).toBe(CHUNK_FORMAT.name)
   })
 
@@ -86,7 +86,7 @@ describe('CHUNK_FORMAT_V2: the pre-state format, kept as a read path', () => {
     }),
   )
 
-  it.effect('CF-V2-4: migration applies the literal default state codes, then round-trips as v3', () =>
+  it.effect('CF-V2-4: migration applies the literal default state codes, then round-trips as v4', () =>
     Effect.gen(function* () {
       const legacy = yield* decodeSave(CHUNK_FORMAT_V2, legacyEnvelope)
       const migrated = yield* Effect.fromResult(migrateChunkV2ToV3(legacy))
@@ -99,7 +99,7 @@ describe('CHUNK_FORMAT_V2: the pre-state format, kept as a read path', () => {
       expect([...migrated.blocks]).toStrictEqual([...legacy.blocks])
 
       const encoded = yield* encodeSave(CHUNK_FORMAT, migrated)
-      expect(encoded.version).toBe(3)
+      expect(encoded.version).toBe(4)
       const restored = yield* decodeSave(CHUNK_FORMAT, encoded)
       expect([...restored.blockStates]).toStrictEqual([...expected])
     }),

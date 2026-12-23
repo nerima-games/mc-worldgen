@@ -8,10 +8,10 @@ import { Effect, Result } from 'effect'
 import { BLOCK } from '../src/domain/biome'
 import { CAVE_CEILING_Y, CAVE_FLOOR_Y, computeWaterFloorYs } from '../src/domain/carver'
 import {
-  CHUNK_FORMAT,
+  CHUNK_FORMAT_V3,
   packBlockStatesV3,
   packBlocksV2,
-  type ChunkEncoded,
+  type ChunkEncodedV3,
 } from '../src/domain/chunk-format'
 import { withDefaultBlockStates, type ChunkWithBlockStates } from '../src/domain/chunk'
 import { blockIndex, CHUNK_HEIGHT, CHUNK_SIZE_XZ, WATER_FLOOR_MARGIN } from '../src/domain/constants'
@@ -188,7 +188,7 @@ const coverageFor = (chunk: ChunkWithBlockStates, structureCount: Readonly<{ ids
   }
 }
 
-const hashesFor = (chunk: ChunkWithBlockStates, payload: ChunkEncoded): Hashes => ({
+const hashesFor = (chunk: ChunkWithBlockStates, payload: ChunkEncodedV3): Hashes => ({
   blockStatesSha256: sha256(packBlockStatesV3(chunk.blockStates)),
   blocksSha256: sha256(packBlocksV2(chunk.blocks)),
   biomesSha256: sha256CanonicalJson(chunk.biomes),
@@ -208,8 +208,8 @@ const generated = committed.entries.map((entry) => {
     generateChunkAt(seed, chunkAxis(entry.coord.cx), chunkAxis(entry.coord.cz)),
   )
   const chunk = Result.getOrThrow(withDefaultBlockStates(generatedChunk))
-  const envelope = Effect.runSync(encodeSave(CHUNK_FORMAT, chunk))
-  const payload = envelope.payload as ChunkEncoded
+  const envelope = Effect.runSync(encodeSave(CHUNK_FORMAT_V3, chunk))
+  const payload = envelope.payload as ChunkEncodedV3
 
   return {
     coverage: coverageFor(chunk, {

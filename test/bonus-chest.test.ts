@@ -2,7 +2,7 @@ import { describe, expect, it } from '@effect/vitest'
 import { Effect, Option, Result } from 'effect'
 import { decodeSave, encodeSave } from '@nerima-games/mc-save'
 import { blockIdOf } from '@nerima-games/mc-kernel'
-import { CHUNK_FORMAT, chunkIntegrityMetadataFor, type ChunkEncoded } from '../src/domain/chunk-format'
+import { CHUNK_FORMAT, CHUNK_FORMAT_V3, chunkIntegrityMetadataFor, type ChunkEncodedV3 } from '../src/domain/chunk-format'
 import { CHUNK_SIZE_XZ, blockIndex } from '../src/domain/constants'
 import { applyNaturalStructurePlansToChunk } from '../src/domain/natural-structure-application'
 import {
@@ -207,10 +207,10 @@ describe('bonus chest in a chunk', () => {
     expect(mixed.naturalStructureMarkers).toStrictEqual([expectedMarker])
   })
 
-  it.effect('keeps the marker through a V3 encode and decode', () =>
+  it.effect('keeps the marker through an encode and decode', () =>
     Effect.gen(function* () {
       const envelope = yield* encodeSave(CHUNK_FORMAT, applied)
-      expect(envelope.version).toBe(3)
+      expect(envelope.version).toBe(4)
       const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
       expect(restored.naturalStructureIds).toStrictEqual([plan.id])
       expect(restored.naturalStructureMarkers).toStrictEqual([expectedMarker])
@@ -232,8 +232,8 @@ describe('bonus chest in a chunk', () => {
       // A chunk carrying a bonus-chest marker cannot be read by that older reader: its closed
       // structureKind and lootTable lists reject the new literal, so the whole chunk fails to decode.
       const oldMarkers = [{ kind: 'loot-chest', lootTable: 'village', structureId: 'village:1:0:0', structureKind: 'village', x: 3, y: 64, z: 4 }]
-      const envelope = yield* encodeSave(CHUNK_FORMAT, applied)
-      const current = envelope.payload as ChunkEncoded
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, applied)
+      const current = envelope.payload as ChunkEncodedV3
       const payload = {
         ...current,
         integrity: chunkIntegrityMetadataFor({

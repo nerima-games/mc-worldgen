@@ -5,10 +5,10 @@ import { Effect, Result } from 'effect'
 import { NoiseSeed } from '@nerima-games/mc-noise'
 import { encodeSave } from '@nerima-games/mc-save'
 import {
-  CHUNK_FORMAT,
+  CHUNK_FORMAT_V3,
   packBlockStatesV3,
   packBlocksV2,
-  type ChunkEncoded,
+  type ChunkEncodedV3,
 } from '../../src/domain/chunk-format'
 import { withDefaultBlockStates } from '../../src/domain/chunk'
 import { CAVE_CEILING_Y, CAVE_FLOOR_Y, computeWaterFloorYs } from '../../src/domain/carver'
@@ -164,8 +164,8 @@ const captureEntry = (seedValue: number, coordinate: CoordinateSpec) => {
     generateChunkAt(seed, chunkAxis(coordinate.cx), chunkAxis(coordinate.cz)),
   )
   const chunk = Result.getOrThrow(withDefaultBlockStates(generated))
-  const envelope = Effect.runSync(encodeSave(CHUNK_FORMAT, chunk))
-  const payload = envelope.payload as ChunkEncoded
+  const envelope = Effect.runSync(encodeSave(CHUNK_FORMAT_V3, chunk))
+  const payload = envelope.payload as ChunkEncodedV3
   const structures = {
     endFeatureIds: payload.endFeatureIds,
     endFeatureMarkers: payload.endFeatureMarkers,

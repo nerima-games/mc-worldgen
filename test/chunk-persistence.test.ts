@@ -4,6 +4,7 @@ import {
   makeInMemoryStorage,
   saveEnvelope,
   sealSaveEnvelope,
+  saveTo,
   StorageError,
   StoragePort,
   type StorageService,
@@ -20,8 +21,8 @@ import {
   type ChunkSource,
 } from '../src/application/chunk-store'
 import { BLOCK } from '../src/domain/biome'
-import { emptyBlocks, type Chunk } from '../src/domain/chunk'
-import { CHUNK_BIOME_COUNT, CHUNK_FORMAT, CHUNK_FORMAT_V1, CHUNK_FORMAT_V2 } from '../src/domain/chunk-format'
+import { emptyBlocks, type Chunk, withDefaultBlockStates } from '../src/domain/chunk'
+import { CHUNK_BIOME_COUNT, CHUNK_FORMAT, CHUNK_FORMAT_V1, CHUNK_FORMAT_V2, CHUNK_FORMAT_V3 } from '../src/domain/chunk-format'
 import { blockIndex, CHUNK_VOLUME } from '../src/domain/constants'
 import type { ChunkCoord } from '@nerima-games/mc-kernel'
 
@@ -369,7 +370,8 @@ describe('chunk persistence', () => {
       const persistence = yield* makeChunkPersistence(context).pipe(
         Effect.provideService(StoragePort, storage),
       )
-      yield* persistence.save(generatedChunk(coord))
+      const chunk = Result.getOrThrow(withDefaultBlockStates(generatedChunk(coord)))
+      yield* saveTo(CHUNK_FORMAT_V3, key, chunk).pipe(Effect.provideService(StoragePort, storage))
 
       const stored = Option.getOrThrow(yield* storage.get(key))
       const payload = stored.payload as Record<string, unknown>
@@ -377,7 +379,7 @@ describe('chunk persistence', () => {
       const blockBytes = Buffer.from(payload['blocks'], 'base64')
       blockBytes[0] = (blockBytes[0] ?? 0) ^ 1
       const resealed = Result.getOrThrow(sealSaveEnvelope(
-        saveEnvelope(CHUNK_FORMAT.name, CHUNK_FORMAT.version, {
+        saveEnvelope(CHUNK_FORMAT_V3.name, CHUNK_FORMAT_V3.version, {
           ...payload,
           blocks: blockBytes.toString('base64'),
         }),
@@ -518,7 +520,7 @@ describe('chunk persistence', () => {
     }),
   )
 
-  it.effect('loads a chunk saved by the pre-widening (v1) format, widens it, and writes v3 on the next save', () =>
+  it.effect('loads a chunk saved by the pre-widening (v1) format, widens it, and writes v4 on the next save', () =>
     Effect.gen(function* () {
       const storage = yield* makeInMemoryStorage
       const coord = validated.validatedChunkCoord(5, -9)
