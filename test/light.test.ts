@@ -967,7 +967,7 @@ describe('ChunkStore.getLight', () => {
   it.effect('relights both sides of a Z boundary write too, not only the X boundary above', () =>
     Effect.gen(function* () {
       // The X-boundary test above only ever writes at chunk-local `lx === 15`.
-      // `affectedLightKeys` has an independent check for `lz === 15`, and
+      // `boundaryNeighboursOf` has an independent check for `lz === 15`, and
       // nothing else in this suite writes on that edge — this is the seam the
       // X test cannot stand in for.
       const store = yield* ChunkStore

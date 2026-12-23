@@ -68,6 +68,8 @@ The End feature API is separate from natural-structure region planning. `endFeat
 
 `ChunkDirtySubscription.drain` returns a `ChunkDirtyBatch`. Its `changed` array contains `ChunkDirtyChunk` values, combining a `ChunkCoord` with a `ChunkLocalAabb`; `removed` remains an array of `ChunkCoord`. The AABB's `min` and `max` are readonly three-element tuples in X/Y/Z order, in chunk-local block coordinates. The minimum is inclusive and the maximum is exclusive. A block edit contributes its one-block box, and edits accumulated before `drain` are combined into one enclosing AABB for that chunk. Whole-chunk changes use the full chunk bounds.
 
+A block write marks each written chunk. It also marks a resident chunk that shares a face with a written block, and a resident chunk whose cached sky or block light changed; both report full chunk bounds. When the light cache is incomplete, the write cannot compare levels, so it drops and marks the cached chunks in the 3 by 3 square around each written chunk. A chunk without cached light is marked only for a shared face. An `Unchanged` write marks nothing.
+
 Chunk-cache misses can perform up to four cold loads concurrently, including a persistence lookup or terrain generation. A separate single permit serializes chunk insertion and eviction.
 
 Persistent chunk saves use `CHUNK_FORMAT` version 3. The `blocks` field remains base64-encoded `Uint16` block IDs in little-endian order. The required `blockStates` field is base64-encoded and contains one 32-bit unsigned state code per block in little-endian order; `blockStateCodecVersion` identifies kernel codec version 1. The `integrity` field has this shape:

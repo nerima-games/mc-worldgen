@@ -59,7 +59,7 @@ import { Brand, Option, Result } from 'effect'
 import { CHUNK_HEIGHT, CHUNK_SIZE_XZ, blockIndex } from './constants.js'
 import { type ChunkLight, type LightQueueUnderflowError, computeChunkLights, getLightAt, updateChunkLights } from './light.js'
 import { type ChunkWithBlockStates, getBlockAt, setBlockAt } from './chunk.js'
-import { blockAxisFromKnownSafeInteger, chunkAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
+import { blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
 
 export { chunkKeyOf } from '@nerima-games/mc-kernel'
 
@@ -506,7 +506,7 @@ const removeChunkRevision = (
 }
 
 /**
- * Forget one chunk's light when the cache is cold or incomplete.
+ * Forget cached light when the cache is cold or incomplete.
  *
  * -------------------------------------------------------------------------
  * Cold-cache fallback
@@ -608,6 +608,23 @@ const lightKeysAround = (coord: ChunkCoord): ReadonlyArray<ChunkKey> => {
   }
   return keys
 }
+
+const LIGHT_REACH_OFFSETS = [-NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE, NEIGHBOUR_OFFSET_STEP] as const
+
+/**
+ * Every chunk one block write can relight. Light travels at most 15 blocks
+ * horizontally, less than a chunk width, so this is the 3 by 3 square around it.
+ */
+const lightKeysWithinReach = (coord: ChunkCoord): ReadonlyArray<ChunkKey> =>
+  LIGHT_REACH_OFFSETS.flatMap((dcx) =>
+    LIGHT_REACH_OFFSETS.flatMap((dcz) => {
+      const reached = chunkCoordAtOffset(coord, dcx, dcz)
+      if (!reached) {
+        return []
+      }
+      return [chunkKeyOf(reached)]
+    }),
+  )
 
 const withoutLights = (
   lights: ReadonlyMap<ChunkKey, ChunkLight>,
@@ -759,25 +776,24 @@ const CHUNK_LOCAL_INDEX_STEP = 1
 const CHUNK_LOCAL_MIN_XZ = 0
 const CHUNK_LOCAL_MAX_XZ = CHUNK_SIZE_XZ - CHUNK_LOCAL_INDEX_STEP
 
-/** Every chunk whose cached light needs dropping after a write at `local` within `coord`. */
-const affectedLightKeys = (coord: ChunkCoord, local: LocalBlockCoord): ReadonlyArray<ChunkKey> => {
-  const keys = [chunkKeyOf(coord)]
+/** The chunks sharing a face with the block at `local` within `coord`. */
+const boundaryNeighboursOf = (coord: ChunkCoord, local: LocalBlockCoord): ReadonlyArray<ChunkCoord> => {
   const offsets: ReadonlyArray<readonly [boolean, number, number]> = [
     [local.lx === CHUNK_LOCAL_MIN_XZ, -NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE],
     [local.lx === CHUNK_LOCAL_MAX_XZ, NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE],
     [local.lz === CHUNK_LOCAL_MIN_XZ, NEIGHBOUR_OFFSET_NONE, -NEIGHBOUR_OFFSET_STEP],
     [local.lz === CHUNK_LOCAL_MAX_XZ, NEIGHBOUR_OFFSET_NONE, NEIGHBOUR_OFFSET_STEP],
   ]
-  for (const [affected, dcx, dcz] of offsets) {
-    if (affected) {
-      // This coordinate came from a valid BlockPosition, so its chunk index is far inside ChunkAxis limits.
-      keys.push(chunkKeyOf(chunkCoord(
-        chunkAxisFromKnownSafeInteger(coord.cx + dcx),
-        chunkAxisFromKnownSafeInteger(coord.cz + dcz),
-      )))
+  return offsets.flatMap(([onBoundary, dcx, dcz]) => {
+    if (!onBoundary) {
+      return []
     }
-  }
-  return keys
+    const neighbour = chunkCoordAtOffset(coord, dcx, dcz)
+    if (!neighbour) {
+      return []
+    }
+    return [neighbour]
+  })
 }
 
 /**
@@ -801,7 +817,68 @@ const relightAfterBlockChange = (
       { coord, x: local.lx, y: local.ly, z: local.lz },
     ])
   }
-  return Result.succeed(withoutLights(state.lights, affectedLightKeys(coord, local)))
+  return Result.succeed(withoutLights(state.lights, lightKeysWithinReach(coord)))
+}
+
+const sameLevels = (left: Uint8Array, right: Uint8Array): boolean =>
+  left.every((byte, index) => byte === right[index])
+
+/** A grid that was dropped counts as changed: its new levels are not known. */
+const lightChanged = (before: ChunkLight, after: ChunkLight | undefined): boolean => {
+  if (before === after) {
+    return false
+  }
+  return !after || !sameLevels(before.sky, after.sky) || !sameLevels(before.block, after.block)
+}
+
+type BlockWriteEffect = Readonly<{
+  readonly blocks: PreparedChunkWriteCandidate['changedBlocks']
+  readonly loaded: ChunkStoreState['loaded']
+  readonly lightsBefore: ChunkStoreState['lights']
+  readonly lightsAfter: ChunkStoreState['lights']
+}>
+
+/** Resident chunks a write did not land in, but whose mesh inputs it changed. */
+const chunksTouchedByWrite = (effect: BlockWriteEffect): ReadonlyMap<ChunkKey, ChunkCoord> => {
+  const touched = new Map<ChunkKey, ChunkCoord>()
+  const touch = (key: ChunkKey): void => {
+    const chunk = effect.loaded.get(key)
+    if (chunk) {
+      touched.set(key, chunk.coord)
+    }
+  }
+  for (const { coord, local } of effect.blocks) {
+    for (const neighbour of boundaryNeighboursOf(coord, local)) {
+      touch(chunkKeyOf(neighbour))
+    }
+  }
+  for (const [key, before] of effect.lightsBefore) {
+    if (lightChanged(before, effect.lightsAfter.get(key))) {
+      touch(key)
+    }
+  }
+  for (const { key } of effect.blocks) {
+    touched.delete(key)
+  }
+  return touched
+}
+
+/**
+ * Written chunks report the written blocks. A chunk dirtied from outside, by a
+ * shared face or by light, reports its full bounds.
+ */
+const noteBlockWrites = (
+  subscribers: ChunkStoreState['subscribers'],
+  effect: BlockWriteEffect,
+): ChunkStoreState['subscribers'] => {
+  let next = subscribers
+  for (const { key, coord, local } of effect.blocks) {
+    next = noteChange(next, key, coord, 'changed', localBlockAabb(local))
+  }
+  for (const [key, coord] of chunksTouchedByWrite(effect)) {
+    next = noteChange(next, key, coord, 'changed')
+  }
+  return next
 }
 
 /** Read one block and its decoded state from the same resident chunk snapshot. */
@@ -901,7 +978,12 @@ const completedBlockWrite = (
       loaded: state.loaded,
       nextSubscriberId: state.nextSubscriberId,
       ...revisions,
-      subscribers: noteChange(state.subscribers, key, coord, 'changed', localBlockAabb(local)),
+      subscribers: noteBlockWrites(state.subscribers, {
+        blocks: [{ coord, key, local }],
+        lightsAfter: lights,
+        lightsBefore: state.lights,
+        loaded: state.loaded,
+      }),
     },
   ]
 }
@@ -926,7 +1008,7 @@ const applyBlockWrite = (
 }
 
 /**
- * Write one block, and dirty its chunk if anything changed.
+ * Write one block, and dirty every chunk whose mesh inputs changed.
  *
  * The buffer write is in place (see the module header). The subscriber
  * bookkeeping is not, which is what keeps this a single atomic transition from
@@ -1322,18 +1404,6 @@ const changedLightsFor = (
   return Result.succeed(lights)
 }
 
-const changedSubscribersFor = (
-  state: ChunkStoreState,
-  changedBlocks: PreparedChunkWriteCandidate['changedBlocks'],
-): ChunkStoreState['subscribers'] => {
-  const { subscribers: initialSubscribers } = state
-  let subscribers = initialSubscribers
-  for (const changed of changedBlocks) {
-    subscribers = noteChange(subscribers, changed.key, changed.coord, 'changed', localBlockAabb(changed.local))
-  }
-  return subscribers
-}
-
 const loadedWithCandidateChunks = (
   currentLoaded: ChunkStoreState['loaded'],
   candidateChunks: PreparedChunkWriteCandidate['chunks'],
@@ -1355,7 +1425,12 @@ const publishChangedBlocks = (
   if (Result.isFailure(lightsResult)) {
     return Result.fail(lightsResult.failure)
   }
-  const subscribers = changedSubscribersFor(state, changedBlocks)
+  const subscribers = noteBlockWrites(state.subscribers, {
+    blocks: changedBlocks,
+    lightsAfter: lightsResult.success,
+    lightsBefore: state.lights,
+    loaded,
+  })
   const revisions = incrementChunkRevisions(state, changedChunks.map(({ key }) => key))
   return Result.succeed({
     ...state,
