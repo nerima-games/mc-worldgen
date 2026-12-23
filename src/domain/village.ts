@@ -190,11 +190,13 @@ export const villageVillagerSpawnsForChunk = (
 ): Result.Result<ReadonlyArray<VillageVillagerSpawn>, InvalidNaturalStructureCoordinate> => {
   const sites = villageSitesNearChunk(seed, chunkX, chunkZ, sampleTerrain)
   if (Result.isFailure(sites)) {return Result.fail(sites.failure)}
-  return Result.succeed(sites.success
-    .flatMap((site) => villageVillagerSpawnsForSite(seed, site, sampleTerrain))
-    .filter((spawn) =>
-      Math.floor(spawn.x / CHUNK_SIZE_XZ) === chunkX && Math.floor(spawn.z / CHUNK_SIZE_XZ) === chunkZ,
-    ))
+  return Result.succeed(sites.success.flatMap((site) => HOUSES.flatMap((house, houseIndex) => {
+    if (
+      Math.floor((site.x + house.x) / CHUNK_SIZE_XZ) !== chunkX ||
+      Math.floor((site.z + house.z) / CHUNK_SIZE_XZ) !== chunkZ
+    ) {return []}
+    return [villageVillagerSpawnForHouse(seed, site, house, houseIndex, houseFloorY(site, house, sampleTerrain))]
+  })))
 }
 
 const isInsideHouseFootprint = (dx: number, dz: number): boolean =>
