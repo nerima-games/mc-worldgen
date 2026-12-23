@@ -17,7 +17,7 @@ import {
   VILLAGE_REGION_SPAWN_PERMILLE,
   type OverworldTerrainSampler,
 } from '../src/domain/structure-siting'
-import { villageSiteForRegion as villageSiteForRegionRaw } from '../src/domain/structure-siting'
+import { villageSiteForRegion as villageSiteForRegionRaw, villageSitesNearChunk } from '../src/domain/structure-siting'
 import { generateChunk, villageSiteForRegion } from './helpers/unwrapped-worldgen'
 // eslint-disable-next-line sort-imports -- Layout assertions import the public village resolver last.
 import {
@@ -507,6 +507,39 @@ describe('village layout and chunk integration', () => {
       expect(forward.every((spawn) => spawn.x < 0 && spawn.z < 0)).toBe(true)
     }),
   )
+
+  it.effect('samples house floors only for the houses the chunk owns', () => Effect.sync(() => {
+    const seed = noiseSeed(SEED)
+    const unevenPlains: OverworldTerrainSampler = (x, z) =>
+      ({ biome: 'PLAINS', seaLevel: blockAxis(63), surfaceY: blockAxis(70 + ((x + z) & 1)) })
+    const chunkOf = (axis: number) => Math.floor(axis / CHUNK_SIZE_XZ)
+    let samples = 0
+    const counting: OverworldTerrainSampler = (x, z) => {
+      samples += 1
+      return unevenPlains(x, z)
+    }
+    const owned: Array<string> = []
+
+    for (let cx = chunkOf(SITE.x) - 2; cx <= chunkOf(SITE.x) + 2; cx += 1) {
+      for (let cz = chunkOf(SITE.z) - 2; cz <= chunkOf(SITE.z) + 2; cz += 1) {
+        samples = 0
+        const sites = Result.getOrThrow(villageSitesNearChunk(seed, chunkAxis(cx), chunkAxis(cz), counting))
+        const enumerationSamples = samples
+        const expected = sites
+          .flatMap((site) => villageVillagerSpawnsForSite(seed, site, unevenPlains))
+          .filter((spawn) => chunkOf(spawn.x) === cx && chunkOf(spawn.z) === cz)
+
+        samples = 0
+        const actual = Result.getOrThrow(villageVillagerSpawnsForChunk(seed, chunkAxis(cx), chunkAxis(cz), counting))
+
+        expect(actual).toStrictEqual(expected)
+        if (expected.length === 0) expect(samples).toBe(enumerationSamples)
+        owned.push(...actual.map(({ id }) => id))
+      }
+    }
+
+    expect(owned).toHaveLength(2)
+  }))
 
   it.effect('propagates invalid chunk bounds as a typed coordinate failure', () => Effect.sync(() => {
     const result = villageVillagerSpawnsForChunk(
