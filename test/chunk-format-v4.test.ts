@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from '@effect/vitest'
 import { BLOCK_IDS, BlockId } from '@nerima-games/mc-kernel'
-import { defaultBlockState, encodeBlockState } from '@nerima-games/mc-kernel/domain/block-state'
+import { decodeBlockState, defaultBlockState, encodeBlockState } from '@nerima-games/mc-kernel/domain/block-state'
 import { decodeSave, encodeSave, loadFrom, makeInMemoryStorage, SaveKey, saveTo, StoragePort, sealSaveEnvelope, saveEnvelope } from '@nerima-games/mc-save'
 import { Effect, Option, Result } from 'effect'
 import {
@@ -13,7 +13,10 @@ import {
   type ChunkEncoded,
   type ChunkEncodedV3,
 } from '../src/domain/chunk-format'
+import { BLOCK } from '../src/domain/biome'
 import { type ChunkWithBlockStates, emptyBlocks, emptyBlockStates, withDefaultBlockStates } from '../src/domain/chunk'
+import type { EndFeatureChunk } from '../src/domain/end-features'
+import type { NaturalStructureChunk } from '../src/domain/natural-structure-types'
 import { CHUNK_VOLUME } from '../src/domain/constants'
 import { generateChunk, generateEndChunk, generateNetherChunk } from './helpers/unwrapped-worldgen'
 import * as validated from './fixtures/validated-inputs'
@@ -51,14 +54,57 @@ const naturalChunks = (): ReadonlyArray<readonly [string, ChunkWithBlockStates]>
   ['end', materialized(generateEndChunk(SEED, validated.validatedChunkCoord(0, 0)))],
 ]
 
+/** The first block whose kernel codec accepts a state other than its default. */
+const statefulBlock = (): Readonly<{ id: number; state: number }> => {
+  for (const id of Object.values(BLOCK_IDS)) {
+    const fallback = encodedDefaultState(id)
+    for (let state = 1; state <= 0xff; state += 1) {
+      if (state !== fallback && Result.isSuccess(decodeBlockState(BlockId(id), state))) {return { id, state }}
+    }
+  }
+  throw new Error('no block has a non-default state')
+}
+
+const NON_DEFAULT = statefulBlock()
+
+type StoredChunk = ChunkWithBlockStates &
+  Partial<Pick<EndFeatureChunk, 'endFeatureIds' | 'endFeatureMarkers'>> &
+  Partial<Pick<NaturalStructureChunk, 'naturalStructureIds' | 'naturalStructureMarkers'>>
+
+/** One non-default state and an entry in each of the four structure metadata arrays. */
+const markedChunk = (): StoredChunk => {
+  const air = airChunk()
+  const blocks = air.blocks.slice()
+  const blockStates = air.blockStates.slice()
+  blocks[0] = NON_DEFAULT.id
+  blockStates[0] = NON_DEFAULT.state
+  const at = { x: validated.blockAxis(1), y: validated.blockAxis(64), z: validated.blockAxis(2) }
+  return {
+    ...air,
+    blockStates,
+    blocks,
+    endFeatureIds: ['end-crystal:0'],
+    endFeatureMarkers: [
+      { at, block: BLOCK.BEDROCK, featureId: 'end-crystal:0', invulnerable: true, kind: 'end-crystal' },
+      { center: at, featureId: 'end-crystal:0', kind: 'end-crystal-cage', material: 'iron_bars', maxY: validated.blockAxis(70), minY: validated.blockAxis(64), radius: 3 },
+    ],
+    naturalStructureIds: ['desert-pyramid:0'],
+    naturalStructureMarkers: [{ ...at, kind: 'loot-chest', lootTable: 'desert-pyramid', structureId: 'desert-pyramid:0', structureKind: 'desert-pyramid' }],
+  }
+}
+
 const sealed = <Value, Encoded>(format: Parameters<typeof encodeSave<Value, Encoded>>[0], value: Value) =>
   encodeSave(format, value).pipe(Effect.flatMap((draft) => Effect.fromResult(sealSaveEnvelope(draft))))
 
-const expectSameChunk = (actual: ChunkWithBlockStates, expected: ChunkWithBlockStates): void => {
+const expectSameChunk = (actual: StoredChunk, expected: StoredChunk): void => {
   expect(actual.coord).toStrictEqual(expected.coord)
   expect(actual.biomes).toStrictEqual(expected.biomes)
   expect(actual.blocks).toStrictEqual(expected.blocks)
   expect(actual.blockStates).toStrictEqual(expected.blockStates)
+  expect(actual.endFeatureIds).toStrictEqual(expected.endFeatureIds ?? [])
+  expect(actual.endFeatureMarkers).toStrictEqual(expected.endFeatureMarkers ?? [])
+  expect(actual.naturalStructureIds).toStrictEqual(expected.naturalStructureIds ?? [])
+  expect(actual.naturalStructureMarkers).toStrictEqual(expected.naturalStructureMarkers ?? [])
 }
 
 /** Little-endian `[value, length]` runs, written by hand so the test owns the wire layout. */
@@ -83,7 +129,7 @@ const rejectionOf = (patch: Partial<ChunkEncoded>) =>
   }))).pipe(Effect.map((error) => String(error.cause)))
 
 describe('CHUNK_FORMAT v4: run-length encoded block buffers', () => {
-  for (const [name, chunk] of [...naturalChunks(), ['all-different', incompressibleChunk()] as const, ['all-air', airChunk()] as const]) {
+  for (const [name, chunk] of [...naturalChunks(), ['all-different', incompressibleChunk()] as const, ['all-air', airChunk()] as const, ['structure-marked end', markedChunk()] as const]) {
     it.effect(`CF-V4-1: an ${name} chunk survives a write and a read`, () =>
       Effect.gen(function* () {
         const storage = yield* makeInMemoryStorage
@@ -102,13 +148,22 @@ describe('CHUNK_FORMAT v4: run-length encoded block buffers', () => {
     }),
   )
 
+  it.effect('CF-V4-2: values are written little-endian', () =>
+    Effect.gen(function* () {
+      const envelope = yield* sealed(CHUNK_FORMAT, markedChunk())
+      const payload = envelope.payload as ChunkEncoded
+      expect(payload.blocks).toBe(runs(2, [NON_DEFAULT.id, 1], [0, 65_535]))
+      expect(payload.blockStates).toBe(runs(4, [NON_DEFAULT.state, 1], [0, 65_535]))
+    }),
+  )
+
   it.effect('CF-V4-3: a v3 record is read through the current format', () =>
     Effect.gen(function* () {
       expect(CHUNK_FORMAT.version).toBe(4)
       expect(CHUNK_FORMAT.migrations?.map((migration) => migration.fromVersion)).toStrictEqual([3])
       const storage = yield* makeInMemoryStorage
       const key = SaveKey('chunk/v3')
-      const chunk = materialized(generateChunk(SEED, validated.validatedChunkCoord(3, -5)))
+      const chunk = markedChunk()
       yield* saveTo(CHUNK_FORMAT_V3, key, chunk).pipe(Effect.provideService(StoragePort, storage))
       const restored = yield* loadFrom(CHUNK_FORMAT, key).pipe(Effect.provideService(StoragePort, storage))
       expectSameChunk(Option.getOrThrow(restored), chunk)
