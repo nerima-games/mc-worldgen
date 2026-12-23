@@ -59,7 +59,7 @@ import { Brand, Option, Result } from 'effect'
 import { CHUNK_HEIGHT, CHUNK_SIZE_XZ, blockIndex } from './constants.js'
 import { type ChunkLight, type LightQueueUnderflowError, computeChunkLights, getLightAt, updateChunkLights } from './light.js'
 import { type ChunkWithBlockStates, getBlockAt, setBlockAt } from './chunk.js'
-import { blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
+import { blockAxisFromKnownSafeInteger, chunkAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
 
 export { chunkKeyOf } from '@nerima-games/mc-kernel'
 
@@ -609,6 +609,10 @@ const lightKeysAround = (coord: ChunkCoord): ReadonlyArray<ChunkKey> => {
   return keys
 }
 
+/** For a chunk holding a valid BlockPosition, whose index is far inside ChunkAxis limits. */
+const chunkCoordBesideBlock = (coord: ChunkCoord, dcx: number, dcz: number): ChunkCoord =>
+  chunkCoord(chunkAxisFromKnownSafeInteger(coord.cx + dcx), chunkAxisFromKnownSafeInteger(coord.cz + dcz))
+
 const LIGHT_REACH_OFFSETS = [-NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE, NEIGHBOUR_OFFSET_STEP] as const
 
 /**
@@ -617,13 +621,7 @@ const LIGHT_REACH_OFFSETS = [-NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE, NEIG
  */
 const lightKeysWithinReach = (coord: ChunkCoord): ReadonlyArray<ChunkKey> =>
   LIGHT_REACH_OFFSETS.flatMap((dcx) =>
-    LIGHT_REACH_OFFSETS.flatMap((dcz) => {
-      const reached = chunkCoordAtOffset(coord, dcx, dcz)
-      if (!reached) {
-        return []
-      }
-      return [chunkKeyOf(reached)]
-    }),
+    LIGHT_REACH_OFFSETS.map((dcz) => chunkKeyOf(chunkCoordBesideBlock(coord, dcx, dcz))),
   )
 
 const withoutLights = (
@@ -784,16 +782,9 @@ const boundaryNeighboursOf = (coord: ChunkCoord, local: LocalBlockCoord): Readon
     [local.lz === CHUNK_LOCAL_MIN_XZ, NEIGHBOUR_OFFSET_NONE, -NEIGHBOUR_OFFSET_STEP],
     [local.lz === CHUNK_LOCAL_MAX_XZ, NEIGHBOUR_OFFSET_NONE, NEIGHBOUR_OFFSET_STEP],
   ]
-  return offsets.flatMap(([onBoundary, dcx, dcz]) => {
-    if (!onBoundary) {
-      return []
-    }
-    const neighbour = chunkCoordAtOffset(coord, dcx, dcz)
-    if (!neighbour) {
-      return []
-    }
-    return [neighbour]
-  })
+  return offsets
+    .filter(([onBoundary]) => onBoundary)
+    .map(([, dcx, dcz]) => chunkCoordBesideBlock(coord, dcx, dcz))
 }
 
 /**
