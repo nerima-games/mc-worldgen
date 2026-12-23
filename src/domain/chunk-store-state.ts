@@ -1555,10 +1555,10 @@ export const residentCoords = (state: ChunkStoreState): ReadonlyArray<ChunkCoord
  * it — a save writer, a worker message, an assertion in a test.
  */
 export const chunkSnapshotOf = (chunk: ChunkWithBlockStates): ChunkWithBlockStates => ({
+  ...chunk,
   biomes: [...chunk.biomes],
   blockStates: chunk.blockStates.slice(),
   blocks: chunk.blocks.slice(),
-  coord: chunk.coord,
 })
 
 /**
