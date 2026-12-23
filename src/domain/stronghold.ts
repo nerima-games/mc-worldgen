@@ -19,6 +19,7 @@ export const STRONGHOLD_CEILING_Y: number = STRONGHOLD_FLOOR_Y + STRONGHOLD_ROOM
 
 export const STRONGHOLD_BLOCK: Readonly<
   Record<
+    | 'CHEST'
     | 'COBBLESTONE'
     | 'END_PORTAL_FRAME'
     | 'END_PORTAL_FRAME_FILLED'
@@ -27,6 +28,7 @@ export const STRONGHOLD_BLOCK: Readonly<
     BlockId
   >
 > = {
+  CHEST: Option.getOrThrow(blockIdOf('chest')),
   COBBLESTONE: Option.getOrThrow(blockIdOf('cobblestone')),
   END_PORTAL_FRAME: Option.getOrThrow(blockIdOf('end_portal_frame')),
   END_PORTAL_FRAME_FILLED: Option.getOrThrow(blockIdOf('end_portal_frame_filled')),
@@ -43,6 +45,7 @@ export type StrongholdPlan = {
   readonly pieces: ReadonlyArray<{ readonly kind: StrongholdPieceKind }>
   readonly mutations: ReadonlyArray<StrongholdMutation>
   readonly frames: ReadonlyArray<StrongholdFrame>
+  readonly chest: StrongholdMutation
 }
 
 const STRONGHOLD_FRAME_CENTER_OFFSET = 0
@@ -69,6 +72,9 @@ export const STRONGHOLD_PLAN_HALF_EXTENT = 30
 const STRONGHOLD_CORRIDOR_END_X = 21
 const STRONGHOLD_CORRIDOR_HALF_WIDTH = 2
 const STRONGHOLD_CORRIDOR_CEILING_HEIGHT = 4
+
+const STRONGHOLD_CORRIDOR_CHEST_OFFSET_X = 9
+const STRONGHOLD_CORRIDOR_CHEST_OFFSET_Z = 1
 
 const STRONGHOLD_LIBRARY_START_X = 20
 const STRONGHOLD_LIBRARY_END_X = 30
@@ -226,6 +232,18 @@ const buildStrongholdFrames = (
     return frame
   })
 
+/** One chest against the corridor wall, on its floor. */
+const placeStrongholdCorridorChest = (mutations: Map<string, StrongholdMutation>, site: StrongholdSite): StrongholdMutation => {
+  const chest: StrongholdMutation = {
+    block: STRONGHOLD_BLOCK.CHEST,
+    x: blockAxis(site.x + STRONGHOLD_CORRIDOR_CHEST_OFFSET_X),
+    y: blockAxis(STRONGHOLD_FLOOR_Y + STRONGHOLD_ABOVE_FLOOR_Y_OFFSET),
+    z: blockAxis(site.z + STRONGHOLD_CORRIDOR_CHEST_OFFSET_Z),
+  }
+  putStrongholdMutation(mutations, chest)
+  return chest
+}
+
 /** Builds one complete plan before chunks select their slices; coordinate keys prevent duplicate writes. */
 export function generateStrongholdPlan(seed: NoiseSeed, site: StrongholdSite): StrongholdPlan
 export function generateStrongholdPlan(
@@ -245,7 +263,9 @@ export function generateStrongholdPlan(
   carveStrongholdLibraryPillars(mutations, site)
   placeStrongholdLavaTraps(mutations, site)
   const frames = buildStrongholdFrames(mutations, seed, site)
+  const chest = placeStrongholdCorridorChest(mutations, site)
   return {
+    chest,
     dimension,
     frames,
     mutations: [...mutations.values()],
