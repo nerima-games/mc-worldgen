@@ -1,5 +1,21 @@
 # @nerima-games/mc-worldgen
 
+## 0.13.0
+
+### Minor Changes
+
+- Generate one loot chest with a `stronghold` marker in each stronghold corridor. This changes generated terrain: newly generated stronghold chunks differ from earlier versions at the chest position, and already saved chunks are not changed.
+
+### Patch Changes
+
+- Add `woodland-mansion-single-chunk` to the chunk format's structure kind and loot table lists, so a chunk carrying its chest marker can be saved and read back. Existing saves decode as before.
+
+- A chunk snapshot now keeps the structure ids and markers of the resident chunk, so saving an unloaded or evicted chunk no longer drops them.
+
+- `villageVillagerSpawnsForChunk` samples floor heights only for the houses the requested chunk owns. The returned spawns are unchanged.
+
+- A block write now marks every resident chunk whose mesh inputs it changed: chunks sharing a face with a written boundary block, chunks whose sky or block light changed, and chunks whose boundary faces are lit by a changed light level in the neighbouring chunk. With an incomplete light cache, cached grids within light reach are dropped and their chunks marked, so they can no longer return stale levels.
+
 ## 0.12.0
 
 ### Minor Changes
