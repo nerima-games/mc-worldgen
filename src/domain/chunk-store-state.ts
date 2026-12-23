@@ -838,27 +838,21 @@ type BlockWriteEffect = Readonly<{
   readonly lightsAfter: ChunkStoreState['lights']
 }>
 
+const keysAcrossFaces = (blocks: BlockWriteEffect['blocks']): ReadonlyArray<ChunkKey> =>
+  blocks.flatMap(({ coord, local }) => boundaryNeighboursOf(coord, local).map((neighbour) => chunkKeyOf(neighbour)))
+
+const keysWithChangedLight = ({ lightsBefore, lightsAfter }: BlockWriteEffect): ReadonlyArray<ChunkKey> =>
+  [...lightsBefore].filter(([key, before]) => lightChanged(before, lightsAfter.get(key))).map(([key]) => key)
+
 /** Resident chunks a write did not land in, but whose mesh inputs it changed. */
 const chunksTouchedByWrite = (effect: BlockWriteEffect): ReadonlyMap<ChunkKey, ChunkCoord> => {
+  const written = new Set(effect.blocks.map(({ key }) => key))
   const touched = new Map<ChunkKey, ChunkCoord>()
-  const touch = (key: ChunkKey): void => {
+  for (const key of [...keysAcrossFaces(effect.blocks), ...keysWithChangedLight(effect)]) {
     const chunk = effect.loaded.get(key)
-    if (chunk) {
+    if (chunk && !written.has(key)) {
       touched.set(key, chunk.coord)
     }
-  }
-  for (const { coord, local } of effect.blocks) {
-    for (const neighbour of boundaryNeighboursOf(coord, local)) {
-      touch(chunkKeyOf(neighbour))
-    }
-  }
-  for (const [key, before] of effect.lightsBefore) {
-    if (lightChanged(before, effect.lightsAfter.get(key))) {
-      touch(key)
-    }
-  }
-  for (const { key } of effect.blocks) {
-    touched.delete(key)
   }
   return touched
 }
