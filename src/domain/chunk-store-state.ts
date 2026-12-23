@@ -609,7 +609,7 @@ const lightKeysAround = (coord: ChunkCoord): ReadonlyArray<ChunkKey> => {
   return keys
 }
 
-/** For a chunk holding a valid BlockPosition, whose index is far inside ChunkAxis limits. */
+/** For a chunk at most one step from a valid BlockPosition's chunk, whose index is far inside ChunkAxis limits. */
 const chunkCoordBesideBlock = (coord: ChunkCoord, dcx: number, dcz: number): ChunkCoord =>
   chunkCoord(chunkAxisFromKnownSafeInteger(coord.cx + dcx), chunkAxisFromKnownSafeInteger(coord.cz + dcz))
 
@@ -774,18 +774,27 @@ const CHUNK_LOCAL_INDEX_STEP = 1
 const CHUNK_LOCAL_MIN_XZ = 0
 const CHUNK_LOCAL_MAX_XZ = CHUNK_SIZE_XZ - CHUNK_LOCAL_INDEX_STEP
 
+const CHUNK_SIDE_COLUMNS = Array.from({ length: CHUNK_SIZE_XZ }, (_unused, along) => along)
+
+const chunkSide = (dcx: number, dcz: number, columnAt: (along: number) => readonly [number, number]) => ({
+  columns: CHUNK_SIDE_COLUMNS.map((along) => columnAt(along)),
+  dcx,
+  dcz,
+})
+
+/** The four side faces of a chunk: the neighbour beyond each one, and the `[lx, lz]` columns that touch it. */
+const CHUNK_SIDES = [
+  chunkSide(-NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE, (lz) => [CHUNK_LOCAL_MIN_XZ, lz]),
+  chunkSide(NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE, (lz) => [CHUNK_LOCAL_MAX_XZ, lz]),
+  chunkSide(NEIGHBOUR_OFFSET_NONE, -NEIGHBOUR_OFFSET_STEP, (lx) => [lx, CHUNK_LOCAL_MIN_XZ]),
+  chunkSide(NEIGHBOUR_OFFSET_NONE, NEIGHBOUR_OFFSET_STEP, (lx) => [lx, CHUNK_LOCAL_MAX_XZ]),
+]
+
 /** The chunks sharing a face with the block at `local` within `coord`. */
-const boundaryNeighboursOf = (coord: ChunkCoord, local: LocalBlockCoord): ReadonlyArray<ChunkCoord> => {
-  const offsets: ReadonlyArray<readonly [boolean, number, number]> = [
-    [local.lx === CHUNK_LOCAL_MIN_XZ, -NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE],
-    [local.lx === CHUNK_LOCAL_MAX_XZ, NEIGHBOUR_OFFSET_STEP, NEIGHBOUR_OFFSET_NONE],
-    [local.lz === CHUNK_LOCAL_MIN_XZ, NEIGHBOUR_OFFSET_NONE, -NEIGHBOUR_OFFSET_STEP],
-    [local.lz === CHUNK_LOCAL_MAX_XZ, NEIGHBOUR_OFFSET_NONE, NEIGHBOUR_OFFSET_STEP],
-  ]
-  return offsets
-    .filter(([onBoundary]) => onBoundary)
-    .map(([, dcx, dcz]) => chunkCoordBesideBlock(coord, dcx, dcz))
-}
+const boundaryNeighboursOf = (coord: ChunkCoord, local: LocalBlockCoord): ReadonlyArray<ChunkCoord> =>
+  CHUNK_SIDES.filter(({ columns }) => columns.some(([lx, lz]) => lx === local.lx && lz === local.lz)).map(
+    ({ dcx, dcz }) => chunkCoordBesideBlock(coord, dcx, dcz),
+  )
 
 /**
  * A complete cache is reconciled immediately by the local fixed-point queue. A
@@ -822,6 +831,13 @@ const lightChanged = (before: ChunkLight, after: ChunkLight | undefined): boolea
   return !after || !sameLevels(before.sky, after.sky) || !sameLevels(before.block, after.block)
 }
 
+const COLUMN_HEIGHTS = Array.from({ length: CHUNK_HEIGHT }, (_unused, ly) => ly)
+
+const faceLevelsChanged = (before: Uint8Array, after: Uint8Array, columns: ReadonlyArray<readonly [number, number]>): boolean =>
+  columns.some(([lx, lz]) =>
+    COLUMN_HEIGHTS.some((ly) => getLightAt(before, blockIndex(lx, ly, lz)) !== getLightAt(after, blockIndex(lx, ly, lz))),
+  )
+
 type BlockWriteEffect = Readonly<{
   readonly blocks: PreparedChunkWriteCandidate['changedBlocks']
   readonly loaded: ChunkStoreState['loaded']
@@ -835,11 +851,30 @@ const keysAcrossFaces = (blocks: BlockWriteEffect['blocks']): ReadonlyArray<Chun
 const keysWithChangedLight = ({ lightsBefore, lightsAfter }: BlockWriteEffect): ReadonlyArray<ChunkKey> =>
   [...lightsBefore].filter(([key, before]) => lightChanged(before, lightsAfter.get(key))).map(([key]) => key)
 
+/**
+ * A mesher lights a face from the cell in front of it, so a chunk's boundary
+ * faces take their light from the neighbour's side column. A dropped grid needs
+ * no entry here: light reaches less than one chunk width, so the chunks beyond
+ * the dropped square keep their levels.
+ */
+const keysFacingChangedLight = ({ loaded, lightsBefore, lightsAfter }: BlockWriteEffect): ReadonlyArray<ChunkKey> =>
+  [...loaded].flatMap(([key, { coord }]) => {
+    const before = lightsBefore.get(key)
+    const after = lightsAfter.get(key)
+    if (!before || !after || before === after) {
+      return []
+    }
+    return CHUNK_SIDES.filter(
+      ({ columns }) => faceLevelsChanged(before.sky, after.sky, columns) || faceLevelsChanged(before.block, after.block, columns),
+    ).map(({ dcx, dcz }) => chunkKeyOf(chunkCoordBesideBlock(coord, dcx, dcz)))
+  })
+
 /** Resident chunks a write did not land in, but whose mesh inputs it changed. */
 const chunksTouchedByWrite = (effect: BlockWriteEffect): ReadonlyMap<ChunkKey, ChunkCoord> => {
   const written = new Set(effect.blocks.map(({ key }) => key))
   const touched = new Map<ChunkKey, ChunkCoord>()
-  for (const key of [...keysAcrossFaces(effect.blocks), ...keysWithChangedLight(effect)]) {
+  const keys = [...keysAcrossFaces(effect.blocks), ...keysWithChangedLight(effect), ...keysFacingChangedLight(effect)]
+  for (const key of keys) {
     const chunk = effect.loaded.get(key)
     if (chunk && !written.has(key)) {
       touched.set(key, chunk.coord)
@@ -849,8 +884,9 @@ const chunksTouchedByWrite = (effect: BlockWriteEffect): ReadonlyMap<ChunkKey, C
 }
 
 /**
- * Written chunks report the written blocks. A chunk dirtied from outside, by a
- * shared face or by light, reports its full bounds.
+ * Written chunks report the written blocks: their AABB does not cover light that
+ * changed elsewhere in them. A chunk dirtied from outside, by a shared face or
+ * by light, reports its full bounds.
  */
 const noteBlockWrites = (
   subscribers: ChunkStoreState['subscribers'],

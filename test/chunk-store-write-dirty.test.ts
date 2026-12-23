@@ -22,13 +22,17 @@ const TORCH = Option.getOrThrow(blockIdOf('torch'))
 const GAP_Y = 5
 const CEILING_Y = 8
 
+type Wall = (x: number, z: number) => boolean
+
+const NO_WALL: Wall = () => false
+
 /** Solid stone with one air layer at `GAP_Y`, so block light travels across chunks and nothing else is lit. */
-const layeredChunk = (coord: ChunkCoord): ChunkWithBlockStates => {
+const layeredChunk = (coord: ChunkCoord, wall: Wall = NO_WALL): ChunkWithBlockStates => {
   const blocks = emptyBlocks()
   for (let x = 0; x < CHUNK_SIZE_XZ; x += 1) {
     for (let z = 0; z < CHUNK_SIZE_XZ; z += 1) {
       for (let y = 0; y <= CEILING_Y; y += 1) {
-        if (y !== GAP_Y) blocks[blockIndex(x, y, z)] = BLOCK.STONE
+        if (y !== GAP_Y || wall(x, z)) blocks[blockIndex(x, y, z)] = BLOCK.STONE
       }
     }
   }
@@ -116,6 +120,40 @@ describe('chunks dirtied by a block write', () => {
     const world = prepare(worldOf([0, 0], [-1, 0], [0, -1], [1, 0], [0, 1]))
 
     expect(write(world, 8, 2, 8, BLOCK.DIRT).changed).toStrictEqual([box(0, 0, 8, 2, 8)])
+  })
+
+  /** A neighbour whose column facing the written chunk is stone, so its own grid cannot change. */
+  const walledWorld = (cx: number, cz: number, wall: Wall): Fixture => {
+    const [id, state] = worldOf([0, 0])
+    return lit([id, drained(withChunk(state, layeredChunk(chunkCoord(cx, cz), wall)), id)[1]])
+  }
+
+  it.each([
+    { side: 'xNeg', cx: -1, cz: 0, x: 3, z: 8, wall: ((x) => x === 15) as Wall },
+    { side: 'xPos', cx: 1, cz: 0, x: 12, z: 8, wall: ((x) => x === 0) as Wall },
+    { side: 'zNeg', cx: 0, cz: -1, x: 8, z: 3, wall: ((_, z) => z === 15) as Wall },
+    { side: 'zPos', cx: 0, cz: 1, x: 8, z: 12, wall: ((_, z) => z === 0) as Wall },
+  ])('dirties the $side neighbour, whose boundary faces sample the changed block light', ({ cx, cz, x, z, wall }) => {
+    const world = walledWorld(cx, cz, wall)
+    const neighbourBefore = world[1].lights.get(chunkKeyOf(chunkCoord(cx, cz)))
+
+    const { changed, state } = write(world, x, GAP_Y, z, TORCH)
+
+    expect(changed.map(chunkKeyOf)).toStrictEqual([chunkKeyOf(chunkCoord(0, 0)), chunkKeyOf(chunkCoord(cx, cz))].sort((left, right) => left.localeCompare(right)))
+    expect(state.lights.get(chunkKeyOf(chunkCoord(cx, cz)))).toStrictEqual(neighbourBefore)
+  })
+
+  it('dirties the neighbour whose boundary faces sample newly admitted sky light', () => {
+    const dug = write(walledWorld(1, 0, (x) => x === 0), 12, CEILING_Y, 8, BLOCK.AIR)
+    const deeper = write(dug.fixture, 12, CEILING_Y - 1, 8, BLOCK.AIR)
+
+    expect(write(deeper.fixture, 12, GAP_Y + 1, 8, BLOCK.AIR).changed).toStrictEqual([box(0, 0, 12, GAP_Y + 1, 8), full(1, 0)])
+  })
+
+  it('leaves a walled neighbour alone when the light does not reach the shared face', () => {
+    const { changed } = write(walledWorld(1, 0, (x) => x === 0), 1, GAP_Y, 8, TORCH)
+
+    expect(changed).toStrictEqual([box(0, 0, 1, GAP_Y, 8)])
   })
 
   it('drops and dirties cached chunks within light reach when the cache is partial', () => {
