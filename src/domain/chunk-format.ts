@@ -142,7 +142,7 @@ import {
 } from '@nerima-games/mc-kernel'
 import { CHUNK_BIOMES, type ChunkBiomeType } from './biome.js'
 import { CHUNK_SIZE_XZ, CHUNK_VOLUME } from './constants.js'
-import { type CellBuffer, packRuns, runBytesFor, unpackRuns } from './chunk-runs.js'
+import { type CellBuffer, type CellLabel, maxPackedBytes, packRuns, unpackRuns } from './chunk-runs.js'
 import { type Chunk, type ChunkWithBlockStates, defaultBlockStatesFor, readBlock } from './chunk.js'
 import { Effect, Option, Result, Schema, SchemaAST, SchemaGetter, SchemaIssue } from 'effect'
 import {
@@ -1225,8 +1225,8 @@ export const CHUNK_FORMAT_V3: SaveFormat<PersistableChunkWithStates, ChunkEncode
 const chunkRunsSchema = <Cells extends CellBuffer>(
   cellsSchema: Schema.Codec<Cells, Cells>,
   allocate: () => Cells,
-  label: string,
-) => boundedBase64BytesSchema(CHUNK_VOLUME * runBytesFor(allocate().BYTES_PER_ELEMENT)).pipe(
+  label: CellLabel,
+) => boundedBase64BytesSchema(maxPackedBytes(allocate())).pipe(
   Schema.decodeTo(cellsSchema, {
     decode: SchemaGetter.transformEffect<Cells, Uint8Array>((bytes, options) => {
       const cells = unpackRuns(bytes, allocate(), label)

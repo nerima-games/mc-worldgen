@@ -6,9 +6,15 @@
  * stretch of one value is split: a `Uint32` count would grow a chunk with no
  * repeated neighbours from about 850 KiB of base64 to about 1.2 MiB.
  */
-import { Result } from 'effect'
+import { Brand, Result } from 'effect'
 
 export type CellBuffer = Uint16Array | Uint32Array
+export type CellLabel = 'block' | 'block-state'
+export type RunByteLength = number & Brand.Brand<'RunByteLength'>
+export type RunDefect = string & Brand.Brand<'RunDefect'>
+
+const runByteLength = Brand.nominal<RunByteLength>()
+const runDefect = Brand.nominal<RunDefect>()
 
 const LENGTH_BYTES = Uint16Array.BYTES_PER_ELEMENT
 const MAX_RUN_CELLS = 0xffff
@@ -16,7 +22,11 @@ const START = 0
 const STEP = 1
 const EMPTY = 0
 
-export const runBytesFor = (valueBytes: number): number => valueBytes + LENGTH_BYTES
+const runBytesFor = (valueBytes: number): number => valueBytes + LENGTH_BYTES
+
+/** The packed size of `cells` when no cell repeats its neighbour. */
+export const maxPackedBytes = (cells: CellBuffer): RunByteLength =>
+  runByteLength(cells.length * runBytesFor(cells.BYTES_PER_ELEMENT))
 
 const writeValue = (view: DataView, offset: number, valueBytes: number, value: number): void => {
   if (valueBytes === Uint16Array.BYTES_PER_ELEMENT) {
@@ -56,7 +66,7 @@ const writeRun = (view: DataView, cells: CellBuffer, { offset, start }: RunPosit
 
 export const packRuns = (cells: CellBuffer): Uint8Array => {
   const runBytes = runBytesFor(cells.BYTES_PER_ELEMENT)
-  const bytes = new Uint8Array(cells.length * runBytes)
+  const bytes = new Uint8Array(maxPackedBytes(cells))
   const view = new DataView(bytes.buffer)
   let offset = START
   let start = START
@@ -67,12 +77,12 @@ export const packRuns = (cells: CellBuffer): Uint8Array => {
   return bytes.slice(START, offset)
 }
 
-const coveredCells = (view: DataView, valueBytes: number, label: string): Result.Result<number, string> => {
+const coveredCells = (view: DataView, valueBytes: number, label: CellLabel): Result.Result<number, RunDefect> => {
   let cells = START
   for (let offset = START; offset < view.byteLength; offset += runBytesFor(valueBytes)) {
     const length = view.getUint16(offset + valueBytes, true)
     if (length === EMPTY) {
-      return Result.fail(`empty ${label} run at byte ${String(offset)}`)
+      return Result.fail(runDefect(`empty ${label} run at byte ${String(offset)}`))
     }
     cells += length
   }
@@ -94,16 +104,16 @@ const fillRuns = <Cells extends CellBuffer>(view: DataView, cells: Cells): Cells
 export const unpackRuns = <Cells extends CellBuffer>(
   bytes: Uint8Array,
   cells: Cells,
-  label: string,
-): Result.Result<Cells, string> => {
+  label: CellLabel,
+): Result.Result<Cells, RunDefect> => {
   const valueBytes = cells.BYTES_PER_ELEMENT
   if (bytes.byteLength % runBytesFor(valueBytes) !== EMPTY) {
-    return Result.fail(`expected a whole number of ${String(runBytesFor(valueBytes))}-byte ${label} runs, received ${String(bytes.byteLength)} bytes`)
+    return Result.fail(runDefect(`expected a whole number of ${String(runBytesFor(valueBytes))}-byte ${label} runs, received ${String(bytes.byteLength)} bytes`))
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   return Result.flatMap(coveredCells(view, valueBytes, label), (covered) => {
     if (covered !== cells.length) {
-      return Result.fail(`expected ${String(cells.length)} cells of ${label} runs, received ${String(covered)}`)
+      return Result.fail(runDefect(`expected ${String(cells.length)} cells of ${label} runs, received ${String(covered)}`))
     }
     return Result.succeed(fillRuns(view, cells))
   })
