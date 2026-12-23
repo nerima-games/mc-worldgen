@@ -3,8 +3,8 @@
  *
  * Each run is the value (little-endian, as wide as the buffer's element)
  * followed by a little-endian `Uint16` cell count of at least one. A longer
- * stretch of one value is split: a `Uint32` count would push a chunk with no
- * repeated neighbours past the record's payload limit.
+ * stretch of one value is split: a `Uint32` count would grow a chunk with no
+ * repeated neighbours from about 850 KiB of base64 to about 1.2 MiB.
  */
 import { Result } from 'effect'
 
