@@ -72,22 +72,16 @@ A block write marks each written chunk. It also marks a resident chunk that shar
 
 Chunk-cache misses can perform up to four cold loads concurrently, including a persistence lookup or terrain generation. A separate single permit serializes chunk insertion and eviction.
 
-Persistent chunk saves use `CHUNK_FORMAT` version 3. The `blocks` field remains base64-encoded `Uint16` block IDs in little-endian order. The required `blockStates` field is base64-encoded and contains one 32-bit unsigned state code per block in little-endian order; `blockStateCodecVersion` identifies kernel codec version 1. The `integrity` field has this shape:
+Persistent chunk saves use `CHUNK_FORMAT` version 4. The payload holds `coord`, `biomes`, `blocks`, `blockStates`, `blockStateCodecVersion` (kernel codec version 1), and `endFeatureIds`, `endFeatureMarkers`, `naturalStructureIds` and `naturalStructureMarkers`; a reader treats each of these four as empty when absent.
 
-```ts
-{
-  algorithm: 'fnv1a32',
-  sections: {
-    blocks: { byteLength: number, checksum: string },
-    blockStates: { byteLength: number, checksum: string },
-    biomes: { byteLength: number, checksum: string },
-    structureMarkers: { byteLength: number, checksum: string },
-  },
-}
-```
+`blocks` and `blockStates` are base64-encoded run-length buffers in cell-index order. Each run is the value followed by a little-endian `Uint16` cell count from 1 to 65535; block values are little-endian `Uint16` IDs and state values are little-endian `Uint32` codes. A longer stretch of one value is split into several runs. Decoding refuses a buffer that is not a whole number of runs, holds an empty run, or does not cover exactly 65,536 cells, and checks every run length before filling any cell. It then checks each block ID and state code pair. A v4 payload may be up to 1.5 MiB of JSON (versions 1 to 3: 1 MiB); a chunk with no repeated neighbouring cells takes far more space than generated terrain.
 
-Each checksum is an eight-character lowercase hexadecimal FNV-1a32 value. The block and state checksums cover their little-endian bytes; the biome checksum covers its canonical JSON array; the marker checksum covers the ordered end-feature IDs and markers followed by natural-structure IDs and markers, with object keys sorted before UTF-8 encoding. On mismatch, the schema decoder returns a `SaveDecodeError` whose cause carries a `ChunkIntegrityFailure`; `chunkIntegrityFailureFromSaveDecodeError(error)` returns `Option.Option<ChunkIntegrityFailure>` for the section-tagged failure. `ChunkPersistenceError` exposes that `ChunkIntegrityFailure` directly. Decoding checks integrity before validating each state code against its block ID. mc-save's envelope integrity remains a separate whole-envelope check.
+A v4 payload has no section checksums. mc-save seals the whole payload and verifies it in `loadFrom`, so a damaged v4 record fails with a `SaveDecodeError`, not a `ChunkIntegrityFailure`. `decodeSave` does not verify the seal; load stored records with `ChunkPersistence.load` or `loadFrom`.
 
-Version 1 saves stored `Uint8` block IDs, and version 2 stored `Uint16` block IDs; neither stored block states or chunk-section checksums. A v3 load checks all four saved section checksums. A v1/v2 load is a legacy migration with no section checksum to verify; the returned `ChunkWithBlockStates` carries no verification-provenance field. Both versions derive each block's kernel default state. Subsequent saves use version 3 with section checksums.
+`CHUNK_FORMAT` declares a migration from version 3, so `loadFrom(CHUNK_FORMAT, key)` reads version 3 records. A version 3 record carries four section checksums (`blocks`, `blockStates`, `biomes`, `structureMarkers`), each an eight-character lowercase hexadecimal FNV-1a32 value with a byte length. The migration checks them, and on mismatch the `SaveDecodeError` cause carries a `ChunkIntegrityFailure`; `chunkIntegrityFailureFromSaveDecodeError(error)` returns it as `Option.Option<ChunkIntegrityFailure>`, and `ChunkPersistenceError` exposes it directly.
+
+Version 1 saves stored `Uint8` block IDs, and version 2 stored `Uint16` block IDs; neither stored block states or section checksums. `CHUNK_FORMAT` has no migration for them, so `loadFrom(CHUNK_FORMAT, key)` fails with a `SaveDecodeError`. `ChunkPersistence.load` reads them and derives each block's kernel default state.
+
+Opening a chunk does not rewrite its record. The next save writes version 4, which earlier releases of this library refuse as written by a newer version.
 
 For a complete capacity example, see [Provide a chunk-store capacity](./migration-0.6.0.md#provide-a-chunk-store-capacity).

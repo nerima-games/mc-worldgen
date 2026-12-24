@@ -76,7 +76,7 @@
  * Holding onto it is what `CHUNK_FORMAT` below does, and invariance is the
  * reason its two type parameters are handled in OPPOSITE directions:
  *
- *   `PersistableChunkV3` (the A side) is PINNED by annotation. Its TypeScript
+ *   `PersistableChunkWithStates` (the A side) is PINNED by annotation. Its TypeScript
  *       input requires a `ChunkWithBlockStates` plus optional structure
  *       metadata accepted by generation. The encoder also accepts raw
  *       generated chunks without a state buffer at runtime and materializes
@@ -142,13 +142,20 @@ import {
 } from '@nerima-games/mc-kernel'
 import { CHUNK_BIOMES, type ChunkBiomeType } from './biome.js'
 import { CHUNK_SIZE_XZ, CHUNK_VOLUME } from './constants.js'
-import { type Chunk, type ChunkWithBlockStates, defaultBlockStatesFor } from './chunk.js'
+import { type CellBuffer, type CellLabel, maxPackedBytes, packRuns, unpackRuns } from './chunk-runs.js'
+import { type Chunk, type ChunkWithBlockStates, defaultBlockStatesFor, readBlock } from './chunk.js'
 import { Effect, Option, Result, Schema, SchemaAST, SchemaGetter, SchemaIssue } from 'effect'
 import {
   type EndFeatureChunk,
   type EndFeatureMarker,
 } from './end-features.js'
-import { FIRST_VERSION, type SaveDecodeError, type SaveFormat, defineFormat } from '@nerima-games/mc-save'
+import {
+  FIRST_VERSION,
+  type SaveDecodeError,
+  type SaveFormat,
+  defineFormat,
+  defineFormatMigration,
+} from '@nerima-games/mc-save'
 
 const literals = Schema.Literals
 
@@ -158,6 +165,10 @@ export const CHUNK_BIOME_COUNT: number = CHUNK_SIZE_XZ * CHUNK_SIZE_XZ
 // Keep a fixed payload budget after reserving space for the block and state regions.
 const BYTES_PER_KIBIBYTE = 1024
 const MAX_CHUNK_PAYLOAD_BYTES = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE
+// Runs of one cell are wider than v3's raw buffers, so the run-length format
+// Needs more room for every v3 record to stay migratable.
+const MAX_RUN_LENGTH_PAYLOAD_KIBIBYTES = 1536
+const MAX_RUN_LENGTH_PAYLOAD_BYTES = MAX_RUN_LENGTH_PAYLOAD_KIBIBYTES * BYTES_PER_KIBIBYTE
 const MAX_CHUNK_METADATA_ITEMS = 512
 const MAX_CHUNK_METADATA_STRING_LENGTH = 256
 const FNV1A32_CHECKSUM_LENGTH = 8
@@ -232,6 +243,7 @@ const hasNonJsonPayloadBehavior = (root: object): boolean => {
 
 const withChunkPayloadByteLimit = <Decoded, Encoded extends object>(
   schema: Schema.Codec<Decoded, Encoded>,
+  maxBytes = MAX_CHUNK_PAYLOAD_BYTES,
 ): Schema.Codec<Decoded, Encoded> =>
   Schema.declare<Encoded>((payload: unknown): payload is Encoded => typeof payload === 'object' && payload !== null).pipe(
     Schema.check(Schema.makeFilter((payload: Encoded) => {
@@ -244,10 +256,10 @@ const withChunkPayloadByteLimit = <Decoded, Encoded extends object>(
         return 'expected a JSON-serializable chunk payload'
       }
       const byteLength = utf8ByteLength(serialized.success)
-      if (byteLength <= MAX_CHUNK_PAYLOAD_BYTES) {
+      if (byteLength <= maxBytes) {
         return
       }
-      return `expected at most ${String(MAX_CHUNK_PAYLOAD_BYTES)} chunk payload bytes, received ${String(byteLength)}`
+      return `expected at most ${String(maxBytes)} chunk payload bytes, received ${String(byteLength)}`
     })),
     Schema.decodeTo(schema),
   )
@@ -311,24 +323,14 @@ const ChunkCoordSchema: Schema.Codec<ChunkCoord, { readonly cx: number; readonly
  * wire format must not depend on which machine wrote it.
  *
  * ---------------------------------------------------------------------------
- * VERSION 1 IS KEPT, READ-ONLY, BECAUSE mc-save HAS NO AUTOMATIC UPGRADE PATH
+ * VERSION 1 IS KEPT, READ-ONLY
  * ---------------------------------------------------------------------------
  *
- * mc-save's `decodeSave` (`format-codec.ts`) accepts exactly one version —
- * `format.version` — and unconditionally refuses every other one, including
- * older ones. mc-save's own `test/migration.test.ts` (added in 4894155,
- * 0.4.2) states this in so many words: "mc-save's own 'migration' capability
- * is therefore NOT an automatic upgrade path... A real migration... has to be
- * assembled by the consumer" from `SaveEnvelopeSchema`, a schema for the OLD
- * version, and `encodeSave` under the CURRENT format. `CHUNK_FORMAT_V1` below
- * is exactly that OLD-version schema, kept forever as a read path so a world
- * saved before this widening still loads. `application/chunk-persistence.ts`
- * is where the consumer-side dispatch on `envelope.version` lives.
- *
- * The alternative — refuse to load a v1 save and force regeneration — was
- * rejected: this file's own header already treats REGENERATING an existing
- * save as the destructive option of last resort, not a routine migration
- * step.
+ * `CHUNK_FORMAT` declares a migration from version 3 only, so mc-save refuses
+ * versions 1 and 2 and `application/chunk-persistence.ts` dispatches on the
+ * refused version to `CHUNK_FORMAT_V1` or `CHUNK_FORMAT_V2`. Refusing to load
+ * them and forcing regeneration was rejected: this file's own header treats
+ * REGENERATING an existing save as the destructive option of last resort.
  */
 const CHUNK_BLOCK_ELEMENT_BYTES = BYTES_PER_ELEMENT
 
@@ -396,15 +398,18 @@ const BASE64_CHARACTERS_PER_QUANTUM = 4
 const encodedBase64Length = (byteLength: number): number =>
   Math.ceil(byteLength / BASE64_BYTES_PER_QUANTUM) * BASE64_CHARACTERS_PER_QUANTUM
 
-const chunkBase64BytesSchema = (expectedByteLength: number, label: string) => Schema.String.pipe(
+const boundedBase64BytesSchema = (maximumByteLength: number) => Schema.String.pipe(
   Schema.check(Schema.makeFilter((encoded: string) => {
-    const maximumLength = encodedBase64Length(expectedByteLength)
+    const maximumLength = encodedBase64Length(maximumByteLength)
     if (encoded.length <= maximumLength) {
       return
     }
     return `expected at most ${String(maximumLength)} base64 characters, received ${String(encoded.length)}`
   })),
   Schema.decodeTo(Schema.Uint8ArrayFromBase64),
+)
+
+const chunkBase64BytesSchema = (expectedByteLength: number, label: string) => boundedBase64BytesSchema(expectedByteLength).pipe(
   Schema.check(Schema.makeFilter((bytes: Uint8Array) => {
     if (bytes.length === expectedByteLength) {
       return
@@ -703,14 +708,8 @@ export type ChunkEncodedV2 = Schema.Codec.Encoded<typeof CHUNK_STRUCT_V2>
 export const CHUNK_SCHEMA_V2: Schema.Codec<PersistableChunkV2, ChunkEncodedV2> = withChunkPayloadByteLimit(ChunkSchemaV2)
 
 /**
- * Version 2, the widened block buffer without block states. `defineFormat` (`@nerima-games/mc-save`
- * `format-definition.ts`) validates only `name` and `version` at
- * module-evaluation time today — it has carried no `migrations` field, and
- * mc-save has shipped no automatic upgrade path, since mc-save 0.3.0 (this
- * package's own 0.2.0 changeset: "mc-save 0.3.0... no longer provides a
- * migration chain"). An earlier revision of this comment described a
- * migration-chain guarantee `defineFormat` no longer makes; see
- * `CHUNK_FORMAT_V1` below for what actually carries an old save forward now.
+ * Version 2, the widened block buffer without block states, kept as a READ path
+ * that `application/chunk-persistence.ts` dispatches to.
  *
  * Light is deliberately absent. `src/domain/light.ts` owns two grids and neither is
  * persisted — mc-save's DN-6 records that the reference recomputed them on load
@@ -774,16 +773,14 @@ export const CHUNK_FORMAT_V1: SaveFormat<PersistableChunkV1, ChunkEncodedV1> = R
 }))
 
 /**
- * The consumer-side upgrade mc-save does not provide (see `CHUNK_FORMAT`'s
- * comment above and mc-save's `test/migration.test.ts`, which documents
- * `decodeSave` refusing every non-current version unconditionally and states
- * the upgrade is the consumer's to assemble). A v1 block id is a byte,
+ * The upgrade `application/chunk-persistence.ts` applies to a v1 record, which
+ * has no migration on `CHUNK_FORMAT`. A v1 block id is a byte,
  * 0-255 — already inside `[0, BLOCK_ID_MAX]` — so widening the container
  * loses nothing: every legacy id is representable as itself in the v3 range.
  */
 export const migrateChunkV1ToV3 = (
   chunk: PersistableChunkV1,
-): Result.Result<PersistableChunkV3, BlockStateCodecFailure> => {
+): Result.Result<PersistableChunkWithStates, BlockStateCodecFailure> => {
   const blocks = Uint16Array.from(chunk.blocks)
   return Result.map(defaultBlockStatesFor(blocks), (blockStates) => ({
     ...chunk,
@@ -1074,17 +1071,43 @@ const CHUNK_STRUCT_V3_BASE: Schema.Codec<ChunkStructV3Type, {
   naturalStructureMarkers: boundedArray(AppliedNaturalStructureMarkerSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 })
 
-const validateV3BlockStates = (chunk: ChunkStructV3Type): Schema.FilterOutput => {
+type ChunkCells = Readonly<{ readonly blocks: Uint16Array; readonly blockStates: Uint32Array }>
+
+const NO_BLOCK_ID = -1
+
+/** Decode each distinct block and state pair once; a repeat of the previous cell costs two comparisons. */
+const blockStateChecker = () => {
   const validatedCodesByBlockId = new Map<number, Set<number | undefined>>()
-  for (const [cellIndex, blockIdValue] of chunk.blocks.entries()) {
-    const stateCode = chunk.blockStates[cellIndex]
+  const checkPair = (blockIdValue: number, stateCode: number | undefined): Option.Option<string> => {
     const validatedCodes = validatedCodesByBlockId.get(blockIdValue) ?? new Set<number | undefined>()
-    if (!validatedCodes.has(stateCode)) {
-      const decoded = decodeBlockState(BlockId(blockIdValue), stateCode)
-      if (Result.isFailure(decoded)) {
-        return `invalid block state at cell ${String(cellIndex)}: ${decoded.failure.reason}`
-      }
-      validatedCodesByBlockId.set(blockIdValue, validatedCodes.add(stateCode))
+    if (validatedCodes.has(stateCode)) {
+      return Option.none()
+    }
+    const decoded = decodeBlockState(BlockId(blockIdValue), stateCode)
+    if (Result.isFailure(decoded)) {
+      return Option.some(decoded.failure.reason)
+    }
+    validatedCodesByBlockId.set(blockIdValue, validatedCodes.add(stateCode))
+    return Option.none()
+  }
+  let previousBlockId = NO_BLOCK_ID
+  let previousStateCode: number | undefined = ZERO
+  return (blockIdValue: number, stateCode: number | undefined): Option.Option<string> => {
+    if (blockIdValue === previousBlockId && stateCode === previousStateCode) {
+      return Option.none()
+    }
+    previousBlockId = blockIdValue
+    previousStateCode = stateCode
+    return checkPair(blockIdValue, stateCode)
+  }
+}
+
+const validateBlockStates = ({ blocks, blockStates }: ChunkCells): Schema.FilterOutput => {
+  const failureFor = blockStateChecker()
+  for (let cellIndex = ZERO; cellIndex < blocks.length; cellIndex += ONE) {
+    const failure = failureFor(readBlock(blocks, cellIndex), blockStates[cellIndex])
+    if (Option.isSome(failure)) {
+      return `invalid block state at cell ${String(cellIndex)}: ${failure.value}`
     }
   }
   return true
@@ -1111,17 +1134,17 @@ const CHUNK_STRUCT_V3: Schema.Codec<
   Schema.Codec.Encoded<typeof CHUNK_STRUCT_V3_BASE>
 > = CHUNK_STRUCT_V3_BASE.pipe(
   Schema.check(Schema.makeFilter(validateV3Integrity)),
-  Schema.check(Schema.makeFilter(validateV3BlockStates)),
+  Schema.check(Schema.makeFilter(validateBlockStates)),
 )
 
-type PersistableChunkV3 = ChunkWithBlockStates &
+type PersistableChunkWithStates = ChunkWithBlockStates &
   Partial<Pick<EndFeatureChunk, 'endFeatureIds' | 'endFeatureMarkers'>> &
   Partial<Pick<NaturalStructureChunk, 'naturalStructureIds' | 'naturalStructureMarkers'>>
 
 // The decode direction always has states; the encode transform below also
 // Accepts a raw generated chunk and materializes omitted defaults.
-const PersistableChunkV3Schema = Schema.declare(
-  (value: unknown): value is PersistableChunkV3 => {
+const PersistableChunkWithStatesSchema = Schema.declare(
+  (value: unknown): value is PersistableChunkWithStates => {
     if (
       typeof value !== 'object' ||
       value === null ||
@@ -1144,7 +1167,7 @@ const PersistableChunkV3Schema = Schema.declare(
 )
 
 const blockStatesForEncoding = (
-  chunk: PersistableChunkV3,
+  chunk: PersistableChunkWithStates,
 ): Result.Result<Uint32Array, BlockStateCodecFailure> =>
   Option.match(Option.fromNullishOr(chunk.blockStates), {
     onNone: () => defaultBlockStatesFor(chunk.blocks),
@@ -1152,8 +1175,8 @@ const blockStatesForEncoding = (
   })
 
 const ChunkSchemaV3 = CHUNK_STRUCT_V3.pipe(
-  Schema.decodeTo(PersistableChunkV3Schema, {
-    decode: SchemaGetter.transform<PersistableChunkV3, ChunkStructV3Type>((chunk) => ({
+  Schema.decodeTo(PersistableChunkWithStatesSchema, {
+    decode: SchemaGetter.transform<PersistableChunkWithStates, ChunkStructV3Type>((chunk) => ({
       biomes: chunk.biomes,
       blockStates: chunk.blockStates,
       blocks: chunk.blocks,
@@ -1163,7 +1186,7 @@ const ChunkSchemaV3 = CHUNK_STRUCT_V3.pipe(
       naturalStructureIds: chunk.naturalStructureIds,
       naturalStructureMarkers: chunk.naturalStructureMarkers,
     })),
-    encode: SchemaGetter.transformEffect<ChunkStructV3Type, PersistableChunkV3>((chunk, options) => {
+    encode: SchemaGetter.transformEffect<ChunkStructV3Type, PersistableChunkWithStates>((chunk, options) => {
       const defaultStates = blockStatesForEncoding(chunk)
       if (Result.isFailure(defaultStates)) {
         return Effect.fail(new SchemaIssue.InvalidValue({
@@ -1186,19 +1209,128 @@ const ChunkSchemaV3 = CHUNK_STRUCT_V3.pipe(
   }),
 )
 
-/** The v3 wire shape, including the kernel codec version and little-endian state codes. */
-export type ChunkEncoded = Schema.Codec.Encoded<typeof CHUNK_STRUCT_V3>
+export type ChunkEncodedV3 = Schema.Codec.Encoded<typeof CHUNK_STRUCT_V3>
 
-export const CHUNK_SCHEMA: Schema.Codec<PersistableChunkV3, ChunkEncoded> = withChunkPayloadByteLimit(ChunkSchemaV3)
+export const CHUNK_SCHEMA_V3: Schema.Codec<PersistableChunkWithStates, ChunkEncodedV3> = withChunkPayloadByteLimit(ChunkSchemaV3)
 
-export const CHUNK_FORMAT: SaveFormat<PersistableChunkV3, ChunkEncoded> = Result.getOrThrow(defineFormat({
+const CHUNK_FORMAT_V3_VERSION = 3
+
+/** Version 3: whole base64 buffers with section checksums, kept as a READ path. */
+export const CHUNK_FORMAT_V3: SaveFormat<PersistableChunkWithStates, ChunkEncodedV3> = Result.getOrThrow(defineFormat({
+  name: CHUNK_FORMAT_NAME,
+  schema: CHUNK_SCHEMA_V3,
+  version: CHUNK_FORMAT_V3_VERSION,
+}))
+
+const chunkRunsSchema = <Cells extends CellBuffer>(
+  cellsSchema: Schema.Codec<Cells, Cells>,
+  allocate: () => Cells,
+  label: CellLabel,
+) => boundedBase64BytesSchema(maxPackedBytes(allocate())).pipe(
+  Schema.decodeTo(cellsSchema, {
+    decode: SchemaGetter.transformEffect<Cells, Uint8Array>((bytes, options) => {
+      const cells = unpackRuns(bytes, allocate(), label)
+      if (Result.isFailure(cells)) {
+        return Effect.fail(new SchemaIssue.InvalidValue({ message: cells.failure }, bytes, options))
+      }
+      return Effect.succeed(cells.success)
+    }),
+    encode: SchemaGetter.transformEffect<Uint8Array, Cells>((cells, options) => {
+      if (cells.length !== CHUNK_VOLUME) {
+        return Effect.fail(new SchemaIssue.InvalidValue({
+          message: `expected ${String(CHUNK_VOLUME)} ${label} cells, received ${String(cells.length)}`,
+        }, cells, options))
+      }
+      return Effect.succeed(packRuns(cells))
+    }),
+  }),
+)
+
+type ChunkStructV4Type = Omit<ChunkStructV3Type, 'integrity'>
+
+// No section checksums: mc-save seals the whole payload and verifies it on load.
+const CHUNK_STRUCT_V4_BASE: Schema.Codec<ChunkStructV4Type, {
+  readonly biomes: ReadonlyArray<ChunkBiomeType>
+  readonly blockStateCodecVersion: typeof BLOCK_STATE_CODEC_VERSION
+  readonly blockStates: string
+  readonly blocks: string
+  readonly coord: { readonly cx: number; readonly cz: number }
+  readonly endFeatureIds?: ReadonlyArray<string> | undefined
+  readonly endFeatureMarkers?: ReadonlyArray<EndFeatureMarkerEncoded> | undefined
+  readonly naturalStructureIds?: ReadonlyArray<string> | undefined
+  readonly naturalStructureMarkers?: ReadonlyArray<AppliedNaturalStructureMarkerEncoded> | undefined
+}> = Schema.Struct({
+  biomes: ChunkBiomesSchema,
+  blockStateCodecVersion: Schema.Literal(BLOCK_STATE_CODEC_VERSION),
+  blockStates: chunkRunsSchema(Uint32ArraySchema, () => new Uint32Array(CHUNK_VOLUME), 'block-state'),
+  blocks: chunkRunsSchema(Uint16ArraySchema, () => new Uint16Array(CHUNK_VOLUME), 'block'),
+  coord: ChunkCoordSchema,
+  endFeatureIds: boundedArray(ChunkMetadataIdSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  endFeatureMarkers: boundedArray(EndFeatureMarkerSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  naturalStructureIds: boundedArray(ChunkMetadataIdSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  naturalStructureMarkers: boundedArray(AppliedNaturalStructureMarkerSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+})
+
+const CHUNK_STRUCT_V4: Schema.Codec<
+  ChunkStructV4Type,
+  Schema.Codec.Encoded<typeof CHUNK_STRUCT_V4_BASE>
+> = CHUNK_STRUCT_V4_BASE.pipe(Schema.check(Schema.makeFilter(validateBlockStates)))
+
+const ChunkSchemaV4 = CHUNK_STRUCT_V4.pipe(
+  Schema.decodeTo(PersistableChunkWithStatesSchema, {
+    decode: SchemaGetter.transform<PersistableChunkWithStates, ChunkStructV4Type>((chunk) => ({
+      biomes: chunk.biomes,
+      blockStates: chunk.blockStates,
+      blocks: chunk.blocks,
+      coord: chunk.coord,
+      endFeatureIds: chunk.endFeatureIds,
+      endFeatureMarkers: chunk.endFeatureMarkers,
+      naturalStructureIds: chunk.naturalStructureIds,
+      naturalStructureMarkers: chunk.naturalStructureMarkers,
+    })),
+    encode: SchemaGetter.transformEffect<ChunkStructV4Type, PersistableChunkWithStates>((chunk, options) => {
+      const defaultStates = blockStatesForEncoding(chunk)
+      if (Result.isFailure(defaultStates)) {
+        return Effect.fail(new SchemaIssue.InvalidValue({
+          message: `cannot materialize default block states: ${defaultStates.failure.reason}`,
+        }, chunk, options))
+      }
+      return Effect.succeed({
+        biomes: chunk.biomes,
+        blockStateCodecVersion: BLOCK_STATE_CODEC_VERSION,
+        blockStates: defaultStates.success,
+        blocks: chunk.blocks,
+        coord: chunk.coord,
+        endFeatureIds: chunk.endFeatureIds ?? [],
+        endFeatureMarkers: chunk.endFeatureMarkers ?? [],
+        naturalStructureIds: chunk.naturalStructureIds ?? [],
+        naturalStructureMarkers: chunk.naturalStructureMarkers ?? [],
+      })
+    }),
+  }),
+)
+
+/** The v4 wire shape: run-length encoded block and state buffers. */
+export type ChunkEncoded = Schema.Codec.Encoded<typeof CHUNK_STRUCT_V4>
+
+export const CHUNK_SCHEMA: Schema.Codec<PersistableChunkWithStates, ChunkEncoded> =
+  withChunkPayloadByteLimit(ChunkSchemaV4, MAX_RUN_LENGTH_PAYLOAD_BYTES)
+
+const CHUNK_MIGRATION_V3 = Result.getOrThrow(defineFormatMigration({
+  fromVersion: CHUNK_FORMAT_V3_VERSION,
+  migrate: Schema.encodeSync(CHUNK_SCHEMA),
+  schema: CHUNK_SCHEMA_V3,
+}))
+
+export const CHUNK_FORMAT: SaveFormat<PersistableChunkWithStates, ChunkEncoded> = Result.getOrThrow(defineFormat({
+  migrations: [CHUNK_MIGRATION_V3],
   name: CHUNK_FORMAT_NAME,
   schema: CHUNK_SCHEMA,
-  version: 3,
+  version: 4,
 }))
 
 /** V2 had no state array, so migration derives each block's kernel default. */
 export const migrateChunkV2ToV3 = (
   chunk: PersistableChunkV2,
-): Result.Result<PersistableChunkV3, BlockStateCodecFailure> =>
+): Result.Result<PersistableChunkWithStates, BlockStateCodecFailure> =>
   Result.map(defaultBlockStatesFor(chunk.blocks), (blockStates) => ({ ...chunk, blockStates }))

@@ -55,13 +55,13 @@ import { CHUNK_BIOMES } from '../src/domain/biome'
 import {
   chunkIntegrityFailureFromSaveDecodeError,
   CHUNK_BIOME_COUNT,
-  CHUNK_FORMAT,
+  CHUNK_FORMAT_V3,
   CHUNK_FORMAT_NAME,
-  CHUNK_SCHEMA,
+  CHUNK_SCHEMA_V3,
   chunkIntegrityMetadataFor,
   type ChunkIntegrityFailure,
   type ChunkIntegritySection,
-  type ChunkEncoded,
+  type ChunkEncodedV3,
 } from '../src/domain/chunk-format'
 import { CHUNK_VOLUME } from '../src/domain/constants'
 import { endSurfaceHeightAt, generateEndChunk } from './helpers/unwrapped-worldgen'
@@ -98,8 +98,8 @@ const SEED = validated.noiseSeed(20260728)
 const FIXTURE = Result.getOrThrow(withDefaultBlockStates(generateChunk(SEED, validated.validatedChunkCoord(3, -5))))
 
 /** The encoded payload of `FIXTURE`, built once and treated as read-only. */
-const ENCODED: ChunkEncoded = Effect.runSync(
-  Effect.map(encodeSave(CHUNK_FORMAT, FIXTURE), (envelope) => envelope.payload as ChunkEncoded),
+const ENCODED: ChunkEncodedV3 = Effect.runSync(
+  Effect.map(encodeSave(CHUNK_FORMAT_V3, FIXTURE), (envelope) => envelope.payload as ChunkEncodedV3),
 )
 
 const INTEGRITY_STRUCTURE_ID = 'integrity-0'
@@ -110,12 +110,12 @@ const INTEGRITY_MARKER: NaturalStructureChunk['naturalStructureMarkers'][number]
   lootTable: 'village',
   ...validated.validatedBlockPosition(1, 64, 1),
 }
-const INTEGRITY_ENCODED: ChunkEncoded = Effect.runSync(
-  Effect.map(encodeSave(CHUNK_FORMAT, {
+const INTEGRITY_ENCODED: ChunkEncodedV3 = Effect.runSync(
+  Effect.map(encodeSave(CHUNK_FORMAT_V3, {
     ...FIXTURE,
     naturalStructureIds: [INTEGRITY_STRUCTURE_ID],
     naturalStructureMarkers: [INTEGRITY_MARKER],
-  }), (envelope) => envelope.payload as ChunkEncoded),
+  }), (envelope) => envelope.payload as ChunkEncodedV3),
 )
 
 const integrityForMarkerData = (data: {
@@ -137,7 +137,7 @@ type ChunkMetadataData = {
   readonly naturalStructureMarkers: NaturalStructureChunk['naturalStructureMarkers']
 }
 
-const payloadWithMetadata = (patch: Partial<ChunkMetadataData>): ChunkEncoded => {
+const payloadWithMetadata = (patch: Partial<ChunkMetadataData>): ChunkEncodedV3 => {
   const data: ChunkMetadataData = {
     endFeatureIds: patch.endFeatureIds ?? [],
     endFeatureMarkers: patch.endFeatureMarkers ?? [],
@@ -181,10 +181,10 @@ const largeMetadataData = (identifierLength: number): ChunkMetadataData => {
   return { endFeatureIds, endFeatureMarkers, naturalStructureIds, naturalStructureMarkers }
 }
 
-const largeMetadataPayload = (identifierLength: number): ChunkEncoded =>
+const largeMetadataPayload = (identifierLength: number): ChunkEncodedV3 =>
   payloadWithMetadata(largeMetadataData(identifierLength))
 
-const payloadAtByteLength = (byteLength: number): ChunkEncoded => {
+const payloadAtByteLength = (byteLength: number): ChunkEncodedV3 => {
   let minimumLength = 4
   let maximumLength = MAX_CHUNK_METADATA_STRING_LENGTH
   while (minimumLength < maximumLength) {
@@ -231,10 +231,10 @@ const payloadAtByteLength = (byteLength: number): ChunkEncoded => {
 }
 
 const envelopeWithPayload = (payload: unknown) =>
-  saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT.version, payload)
+  saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT_V3.version, payload)
 
 /** An envelope carrying `ENCODED` with one field replaced. */
-const envelopeWith = (patch: Partial<ChunkEncoded>) => envelopeWithPayload({ ...ENCODED, ...patch })
+const envelopeWith = (patch: Partial<ChunkEncodedV3>) => envelopeWithPayload({ ...ENCODED, ...patch })
 
 type DecodeOutcome = {
   readonly _tag: 'Refused' | 'Accepted'
@@ -245,7 +245,7 @@ type DecodeOutcome = {
 
 /** Keep unexpected successes small so failures do not print the full chunk buffers. */
 const decodeOutcome = (envelope: SaveEnvelopeDraft): Effect.Effect<DecodeOutcome> =>
-  Effect.match(decodeSave(CHUNK_FORMAT, envelope), {
+  Effect.match(decodeSave(CHUNK_FORMAT_V3, envelope), {
     onFailure: (error): DecodeOutcome => ({
       _tag: 'Refused',
       detail: `${error._tag}: ${error.message}`,
@@ -358,7 +358,7 @@ describe('untrusted chunk payload limits', () => {
       expect(refused.detail).toContain('SaveDecodeError')
       expect(refused.cause).toContain(`expected at most ${String(MAX_CHUNK_PAYLOAD_BYTES)} chunk payload bytes`)
 
-      const atLimitChunk = Schema.decodeUnknownSync(CHUNK_SCHEMA)(atLimit)
+      const atLimitChunk = Schema.decodeUnknownSync(CHUNK_SCHEMA_V3)(atLimit)
       const unicodeIds = [...(atLimitChunk.naturalStructureIds ?? [])]
       const unicodeFillerIndex = unicodeIds.findIndex(
         (id, index) => index >= 400 && id.length < MAX_CHUNK_METADATA_STRING_LENGTH,
@@ -372,7 +372,7 @@ describe('untrusted chunk payload limits', () => {
       const unicodeId = unicodeIds[unicodeIndex]
       if (unicodeId === undefined) throw new Error('the byte-limit fixture has no nine-byte ASCII suffix')
       unicodeIds[unicodeIndex] = `${unicodeId.slice(0, -9)}é中😀`
-      const unicodeOverLimit: ChunkEncoded = {
+      const unicodeOverLimit: ChunkEncodedV3 = {
         ...overLimit,
         naturalStructureIds: unicodeIds,
         integrity: chunkIntegrityMetadataFor({
@@ -511,8 +511,8 @@ describe('untrusted chunk payload limits', () => {
 describe('the chunk format round-trips', () => {
   it.effect('CF-1: a generated chunk survives encode then decode, byte for byte', () =>
     Effect.gen(function* () {
-      const envelope = yield* encodeSave(CHUNK_FORMAT, FIXTURE)
-      const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, FIXTURE)
+      const restored = yield* decodeSave(CHUNK_FORMAT_V3, envelope)
 
       expect(restored.coord).toStrictEqual(FIXTURE.coord)
       expect(restored.biomes).toStrictEqual(FIXTURE.biomes)
@@ -527,8 +527,8 @@ describe('the chunk format round-trips', () => {
 
   it.effect('CF-2: the encoded payload is the WIRE shape, not the value', () =>
     Effect.gen(function* () {
-      const envelope = yield* encodeSave(CHUNK_FORMAT, FIXTURE)
-      const payload = envelope.payload as ChunkEncoded
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, FIXTURE)
+      const payload = envelope.payload as ChunkEncodedV3
 
       // A base64 string, not a Uint16Array and not a 65,536-element array.
       // This is the whole of `domain/chunk-format.ts`'s DN-6 decision, asserted.
@@ -577,8 +577,8 @@ describe('the chunk format round-trips', () => {
       const blockStates = Uint32Array.from(FIXTURE.blockStates)
       blockStates[0] = encodedState.success
       const chunk = { ...FIXTURE, blocks, blockStates }
-      const envelope = yield* encodeSave(CHUNK_FORMAT, chunk)
-      const payload = envelope.payload as ChunkEncoded
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, chunk)
+      const payload = envelope.payload as ChunkEncodedV3
       const wireBytes = Buffer.from(payload.blockStates, 'base64')
 
       expect(encodedState.success).toBeGreaterThan(0)
@@ -588,20 +588,20 @@ describe('the chunk format round-trips', () => {
         (encodedState.success >>> 16) & 0xff,
         (encodedState.success >>> 24) & 0xff,
       ])
-      const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
+      const restored = yield* decodeSave(CHUNK_FORMAT_V3, envelope)
       expect(restored.blockStates[0]).toBe(encodedState.success)
     }),
   )
 
   it('CF-2b: encoding a generated chunk materializes omitted default states', () => {
     const generated = generateChunk(SEED, validated.validatedChunkCoord(6, -2))
-    const encoded = Schema.encodeUnknownResult(CHUNK_SCHEMA)(generated)
+    const encoded = Schema.encodeUnknownResult(CHUNK_SCHEMA_V3)(generated)
     expect(Result.isSuccess(encoded)).toBe(true)
     if (Result.isFailure(encoded)) {
       return
     }
 
-    const restored = Schema.decodeUnknownResult(CHUNK_SCHEMA)(encoded.success)
+    const restored = Schema.decodeUnknownResult(CHUNK_SCHEMA_V3)(encoded.success)
     expect(Result.isSuccess(restored)).toBe(true)
     if (Result.isFailure(restored)) {
       return
@@ -612,21 +612,21 @@ describe('the chunk format round-trips', () => {
 
   it('CF-2c: encoding accepts undefined states and rejects malformed stateful chunks', () => {
     const generated = generateChunk(SEED, validated.validatedChunkCoord(6, -3))
-    const encodedUndefinedStates = Schema.encodeUnknownResult(CHUNK_SCHEMA)({ ...generated, blockStates: undefined })
+    const encodedUndefinedStates = Schema.encodeUnknownResult(CHUNK_SCHEMA_V3)({ ...generated, blockStates: undefined })
     expect(Result.isSuccess(encodedUndefinedStates)).toBe(true)
 
-    const malformedBlocks = Schema.encodeUnknownResult(CHUNK_SCHEMA)({
+    const malformedBlocks = Schema.encodeUnknownResult(CHUNK_SCHEMA_V3)({
       ...FIXTURE,
       blocks: new Uint8Array(CHUNK_VOLUME),
     })
     expect(Result.isFailure(malformedBlocks)).toBe(true)
 
-    const nullStates = Schema.encodeUnknownResult(CHUNK_SCHEMA)({ ...FIXTURE, blockStates: null })
+    const nullStates = Schema.encodeUnknownResult(CHUNK_SCHEMA_V3)({ ...FIXTURE, blockStates: null })
     expect(Result.isFailure(nullStates)).toBe(true)
 
     const unknownBlockIds = Uint16Array.from(generated.blocks)
     unknownBlockIds[0] = BLOCK_ID_MAX
-    const unknownDefault = Schema.encodeUnknownResult(CHUNK_SCHEMA)({
+    const unknownDefault = Schema.encodeUnknownResult(CHUNK_SCHEMA_V3)({
       ...generated,
       blocks: unknownBlockIds,
       blockStates: undefined,
@@ -689,14 +689,14 @@ describe('the chunk format round-trips', () => {
 
   it.effect('CF-3: the payload survives JSON and still decodes', () =>
     Effect.gen(function* () {
-      const envelope = yield* encodeSave(CHUNK_FORMAT, FIXTURE)
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, FIXTURE)
 
       // The claim mc-save's DN-6 says must be decided before the schema is
       // written: this format does NOT require structured clone. A JSON round
       // trip is the strictly harder medium, and passing it means an export
       // file, a network message and IndexedDB all work.
       const throughJson: unknown = JSON.parse(JSON.stringify(envelope))
-      const restored = yield* decodeSave(CHUNK_FORMAT, throughJson as typeof envelope)
+      const restored = yield* decodeSave(CHUNK_FORMAT_V3, throughJson as typeof envelope)
 
       expect(restored.coord).toStrictEqual(FIXTURE.coord)
       const differing = [...FIXTURE.blocks].findIndex((value, index) => restored.blocks[index] !== value)
@@ -707,7 +707,7 @@ describe('the chunk format round-trips', () => {
 
   it.effect('CF-4: the envelope is stamped with the format name and current version', () =>
     Effect.gen(function* () {
-      const envelope = yield* encodeSave(CHUNK_FORMAT, FIXTURE)
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, FIXTURE)
 
       expect(envelope.format).toBe('@nerima-games/mc-worldgen/chunk')
       expect(envelope.version).toBe(3)
@@ -718,7 +718,7 @@ describe('the chunk format round-trips', () => {
     Effect.gen(function* () {
       const payload: Record<string, unknown> = { ...ENCODED }
       delete payload['integrity']
-      const envelope = saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT.version, payload)
+      const envelope = saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT_V3.version, payload)
       const outcome = yield* decodeOutcome(envelope)
 
       expect(outcome._tag).toBe('Refused')
@@ -764,8 +764,8 @@ describe('the chunk format round-trips', () => {
         integrity: ENCODED.integrity,
       }
       const restored = yield* decodeSave(
-        CHUNK_FORMAT,
-        saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT.version, minimalPayload),
+        CHUNK_FORMAT_V3,
+        saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT_V3.version, minimalPayload),
       )
 
       expect(restored.naturalStructureIds).toStrictEqual([])
@@ -790,8 +790,8 @@ describe('the chunk format round-trips', () => {
       expect(chunk.naturalStructureIds).toContain(plan.id)
       expect(chunk.naturalStructureMarkers.length).toBeGreaterThan(0)
 
-      const envelope = yield* encodeSave(CHUNK_FORMAT, chunkWithStates)
-      const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, chunkWithStates)
+      const restored = yield* decodeSave(CHUNK_FORMAT_V3, envelope)
 
       expect(restored).toStrictEqual(chunkWithStates)
     }),
@@ -816,8 +816,8 @@ describe('the chunk format round-trips', () => {
       }
       const chunkWithStates = Result.getOrThrow(withDefaultBlockStates(chunk))
 
-      const envelope = yield* encodeSave(CHUNK_FORMAT, chunkWithStates)
-      const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, chunkWithStates)
+      const restored = yield* decodeSave(CHUNK_FORMAT_V3, envelope)
 
       expect(restored).toStrictEqual(chunkWithStates)
     }),
@@ -937,8 +937,8 @@ describe('the chunk format round-trips', () => {
       }
       const chunkWithStates = Result.getOrThrow(withDefaultBlockStates(chunk))
 
-      const envelope = yield* encodeSave(CHUNK_FORMAT, chunkWithStates)
-      const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
+      const envelope = yield* encodeSave(CHUNK_FORMAT_V3, chunkWithStates)
+      const restored = yield* decodeSave(CHUNK_FORMAT_V3, envelope)
 
       expect(restored).toStrictEqual(chunkWithStates)
     }),
@@ -1013,7 +1013,7 @@ describe('a wrong-sized payload is refused rather than regenerated', () => {
     Object.defineProperty(nestedIssue, 'issue', { value: null })
     const error = new SaveDecodeError({
       format: CHUNK_FORMAT_NAME,
-      version: CHUNK_FORMAT.version,
+      version: CHUNK_FORMAT_V3.version,
       reason: 'malformed schema issue tree',
       cause: new Schema.SchemaError(nestedIssue),
     })
@@ -1042,7 +1042,7 @@ describe('v3 block states are validated against each cell block id', () => {
         blockStates[0] = 0
         blockStates[1] = invalidCode
         for (let attempt = 0; attempt < 2; attempt += 1) {
-          const encoded = Schema.encodeUnknownResult(CHUNK_SCHEMA)({ ...FIXTURE, blocks, blockStates })
+          const encoded = Schema.encodeUnknownResult(CHUNK_SCHEMA_V3)({ ...FIXTURE, blocks, blockStates })
           expect(Result.isFailure(encoded)).toBe(true)
         }
         const integrity = chunkIntegrityMetadataFor({
@@ -1072,7 +1072,7 @@ describe('v3 block states are validated against each cell block id', () => {
   it.effect('CF-23: a codec version other than the kernel codec is refused', () =>
     Effect.gen(function* () {
       const outcome = yield* decodeOutcome(envelopeWith({
-        blockStateCodecVersion: 2 as unknown as ChunkEncoded['blockStateCodecVersion'],
+        blockStateCodecVersion: 2 as unknown as ChunkEncodedV3['blockStateCodecVersion'],
       }))
 
       expect(outcome._tag).toBe('Refused')
@@ -1097,7 +1097,7 @@ describe('v3 block states are validated against each cell block id', () => {
       return Result.getOrThrow(Schema.encodeUnknownResult(Schema.Uint8ArrayFromBase64)(bytes))
     }
 
-    const hasIntegrityFailureFor = (section: ChunkIntegritySection, payload: ChunkEncoded): boolean => {
+    const hasIntegrityFailureFor = (section: ChunkIntegritySection, payload: ChunkEncodedV3): boolean => {
       const outcome = Effect.runSync(decodeOutcome(envelopeWith(payload)))
       return outcome._tag === 'Refused' &&
         outcome.detail.includes('SaveDecodeError') &&
@@ -1153,7 +1153,7 @@ describe('v3 block states are validated against each cell block id', () => {
           const blockStates = new Uint32Array(CHUNK_VOLUME)
           blockStates[0] = code
           const candidate = { ...FIXTURE, blocks, blockStates }
-          const encoded = Schema.encodeUnknownResult(CHUNK_SCHEMA)(candidate)
+          const encoded = Schema.encodeUnknownResult(CHUNK_SCHEMA_V3)(candidate)
 
           if (Result.isFailure(decodedState)) {
             return Result.isFailure(encoded)
@@ -1161,7 +1161,7 @@ describe('v3 block states are validated against each cell block id', () => {
           if (Result.isFailure(encoded)) {
             return false
           }
-          const restored = Schema.decodeUnknownResult(CHUNK_SCHEMA)(encoded.success)
+          const restored = Schema.decodeUnknownResult(CHUNK_SCHEMA_V3)(encoded.success)
           return Result.isSuccess(restored) && restored.success.blockStates[0] === code
         },
       ),
@@ -1179,7 +1179,7 @@ describe('the biome roster is a closed save format', () => {
       // what makes the retirement of a biome a MIGRATION rather than a
       // data-loss event.
       const unknown = [...ENCODED.biomes.slice(0, CHUNK_BIOME_COUNT - 1), 'MUSHROOM_ISLAND']
-      const outcome = yield* decodeOutcome(envelopeWith({ biomes: unknown as ChunkEncoded['biomes'] }))
+      const outcome = yield* decodeOutcome(envelopeWith({ biomes: unknown as ChunkEncodedV3['biomes'] }))
 
       expect(outcome._tag).toBe('Refused')
       expect(outcome.cause).toMatch(/SchemaError\(Expected .+ at \["biomes"\]\[255\]\)/su)
@@ -1201,7 +1201,7 @@ describe('the biome roster is a closed save format', () => {
     const biomes = Array.from({ length: CHUNK_BIOME_COUNT }, (_, index) => CHUNK_BIOMES[index] ?? firstBiome)
     expect(biomes.slice(0, CHUNK_BIOMES.length)).toStrictEqual([...CHUNK_BIOMES])
 
-    const envelope = yield* encodeSave(CHUNK_FORMAT, { ...FIXTURE, biomes })
+    const envelope = yield* encodeSave(CHUNK_FORMAT_V3, { ...FIXTURE, biomes })
     const outcome = yield* decodeOutcome(envelope)
     expect(outcome._tag).toBe('Accepted')
     }),
@@ -1223,7 +1223,7 @@ describe('an envelope that is not ours', () => {
     Effect.gen(function* () {
       // The distinction the reference could not make: it partitioned worlds on
       // whether `Schema` accepted them and offered a delete button for the rest.
-      const fromFuture = saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), validated.saveFormatVersion(CHUNK_FORMAT.version + 1), ENCODED)
+      const fromFuture = saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), validated.saveFormatVersion(CHUNK_FORMAT_V3.version + 1), ENCODED)
       const outcome = yield* decodeOutcome(fromFuture)
 
       expect(outcome._tag).toBe('Refused')
@@ -1238,14 +1238,14 @@ describe('the format is well-formed as a definition', () => {
   // (SaveFormat.migrations and validateMigrationChain no longer exist), so
   // CF-13 no longer has a chain to assert against; only the version survives.
   it('CF-13: version 3 (the block-state format) has no problems', () => {
-    expect(CHUNK_FORMAT.version).toBe(3)
+    expect(CHUNK_FORMAT_V3.version).toBe(3)
   })
 
   it('CF-14: the format name is the permanent identity and is spelled like the tag', () => {
     // Renaming this makes every existing save FOREIGN, and there is no
     // migration path back — the format only matches on an exact name.
-    expect(CHUNK_FORMAT.name).toBe('@nerima-games/mc-worldgen/chunk')
-    expect(CHUNK_FORMAT_NAME).toBe(CHUNK_FORMAT.name)
+    expect(CHUNK_FORMAT_V3.name).toBe('@nerima-games/mc-worldgen/chunk')
+    expect(CHUNK_FORMAT_NAME).toBe(CHUNK_FORMAT_V3.name)
   })
 })
 
@@ -1271,7 +1271,7 @@ describe('the coordinate keeps kernel’s refinement', () => {
 
   it.effect('CF-16: a negative coordinate round-trips with its sign', () =>
     Effect.gen(function* () {
-      const restored = yield* decodeSave(CHUNK_FORMAT, saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT.version, ENCODED))
+      const restored = yield* decodeSave(CHUNK_FORMAT_V3, saveEnvelope(validated.saveFormatName(CHUNK_FORMAT_NAME), CHUNK_FORMAT_V3.version, ENCODED))
 
       expect(restored.coord.cx).toBe(3)
       expect(restored.coord.cz).toBe(-5)

@@ -110,7 +110,7 @@ describe('CHUNK_FORMAT_V1: the pre-widening format, read-only', () => {
       const envelope = yield* encodeSave(CHUNK_FORMAT, migrated)
       expect(envelope.version).toBe(CHUNK_FORMAT.version)
       expect(envelope.version).not.toBe(CHUNK_FORMAT_V1.version)
-      expect(CHUNK_FORMAT.version).toBe(3)
+      expect(CHUNK_FORMAT.version).toBe(4)
 
       const restored = yield* decodeSave(CHUNK_FORMAT, envelope)
       expect([...restored.blocks]).toStrictEqual([...migrated.blocks])
