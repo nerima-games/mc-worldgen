@@ -118,7 +118,7 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
     Effect.sync(() => {
       const farColumns = samples.filter(({ column, wx, wz }) => {
         const { continentalness, riverNoise } = climateAt(noiseSeed(seed), blockAxis(wx), blockAxis(wz))
-        const outsideBank = Math.abs(riverNoise - 0.5) > 0.08 || continentalness > 0.75 || continentalness < -0.55
+        const outsideBank = Math.abs(riverNoise - 0.5) > 0.06 || continentalness > 0.6 || continentalness < -0.4
         return outsideBank && column.lakeBasinY === null
       })
 

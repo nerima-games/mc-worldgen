@@ -13,8 +13,8 @@ import { generateChunk } from '../src/domain/terrain.js'
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 // Pins. `pnpm goldens:repro` rewrites TERRAIN_PIN_DIGEST by generating it; never type a digest here by hand.
-const TERRAIN_PIN_DIGEST = 'f4c7334610286037adbc732c31033de22d7113db3c43ee5243156379d95d4165'
-const LIGHT_PIN_DIGEST = 'a118ffb504e659687d20d1c9809ccd541ae6074f1ba981d4707c1ad0f13519e8'
+const TERRAIN_PIN_DIGEST = 'cd38f07b12984f3fe326702556468d663165164c00cc37a2a518955d8ae5f932'
+const LIGHT_PIN_DIGEST = '8c4ec4e3ebb5768c8d75a9d736a586f39648920a9a5d88040d55a10c322c2e59'
 
 /** Fixed input set for the cross-dimension byte-for-byte reproducibility check. */
 export const REPRODUCIBILITY_SEEDS: ReadonlyArray<NoiseSeedValue> = [0, 1, 1337, 424242, 20260726].map((seed) => Result.getOrThrow(NoiseSeed.result(seed)))
