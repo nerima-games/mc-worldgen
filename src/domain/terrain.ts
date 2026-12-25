@@ -232,14 +232,35 @@ const plantTrunk = (blocks: Uint16Array, lx: number, lz: number, surfaceY: numbe
   }
 }
 
+type CrownLayer = {
+  /** Height relative to the top log. */
+  readonly above: number
+  readonly radius: number
+  readonly hasCorners: boolean
+}
+
 /**
- * The radius is `TREE_CROWN_RADIUS` and not a literal because it is one half
- * of the no-fusion inequality `TREE_MIN_SPACING >= 2 * TREE_CROWN_RADIUS + 2`
+ * The small oak crown: a cross that covers the top log, a full square around
+ * that log, then two wide layers below it.
+ *
+ * The widest radius is `TREE_CROWN_RADIUS` and not a literal because it is one
+ * half of the no-fusion inequality `TREE_MIN_SPACING >= 2 * TREE_CROWN_RADIUS + 2`
  * that the placement grid is sized to satisfy. Widening the crown here without
  * widening the grid is exactly how the leaf slab comes back.
  */
-const isTreeCanopyCorner = (dx: number, dz: number): boolean =>
-  Math.abs(dx) === TREE_CROWN_RADIUS && Math.abs(dz) === TREE_CROWN_RADIUS
+const CROWN_LAYERS: ReadonlyArray<CrownLayer> = [
+  { above: 1, hasCorners: false, radius: 1 },
+  { above: 0, hasCorners: true, radius: 1 },
+  { above: -1, hasCorners: false, radius: TREE_CROWN_RADIUS },
+  { above: -2, hasCorners: false, radius: TREE_CROWN_RADIUS },
+]
+
+/**
+ * The lowest crown offset above the surface. A trunk of 2 or 3 logs folds its
+ * lower layers up to this height, which keeps the ground cell under the crown
+ * free for plants.
+ */
+const LOWEST_CROWN_OFFSET = 2
 
 /**
  * No chunk-bounds guard here, and that is a proven fact about the tree
@@ -274,11 +295,12 @@ const plantCanopyCell = (blocks: Uint16Array, x: number, z: number, crownY: numb
 }
 
 // Canopy, clipped to the chunk. Crossing a chunk border correctly needs the neighbour's buffer, which is the chunk manager's job — see docs/porting.md.
-const plantCanopy = (blocks: Uint16Array, lx: number, lz: number, crownY: number): void => {
-  for (let dx = -TREE_CROWN_RADIUS; dx <= TREE_CROWN_RADIUS; dx += AXIS_STEP) {
-    for (let dz = -TREE_CROWN_RADIUS; dz <= TREE_CROWN_RADIUS; dz += AXIS_STEP) {
-      if (!isTreeCanopyCorner(dx, dz)) {
-        plantCanopyCell(blocks, lx + dx, lz + dz, crownY)
+const plantCrownLayer = (blocks: Uint16Array, lx: number, lz: number, y: number, { hasCorners, radius }: CrownLayer): void => {
+  for (let dx = -radius; dx <= radius; dx += AXIS_STEP) {
+    for (let dz = -radius; dz <= radius; dz += AXIS_STEP) {
+      const isCorner = Math.abs(dx) === radius && Math.abs(dz) === radius
+      if (hasCorners || !isCorner) {
+        plantCanopyCell(blocks, lx + dx, lz + dz, y)
       }
     }
   }
@@ -286,7 +308,10 @@ const plantCanopy = (blocks: Uint16Array, lx: number, lz: number, crownY: number
 
 const plantTree = (blocks: Uint16Array, lx: number, lz: number, surfaceY: number, trunkHeight: number): void => {
   plantTrunk(blocks, lx, lz, surfaceY, trunkHeight)
-  plantCanopy(blocks, lx, lz, surfaceY + trunkHeight)
+  for (const layer of CROWN_LAYERS) {
+    const offset = Math.max(trunkHeight + layer.above, LOWEST_CROWN_OFFSET)
+    plantCrownLayer(blocks, lx, lz, surfaceY + offset, layer)
+  }
 }
 
 type ChunkBuffers = {

@@ -463,9 +463,9 @@ const localReport = (params: WorldParams, options: StatsOptions): ReadonlyArray<
  * a hillside have crowns at different heights and do not fuse into a surface.
  * Only the block buffer knows.
  *
- * One crown is a 5x5 square minus its four corners = 21 columns, of which the
- * centre one is the trunk reaching its own crown's Y — `plantTree` only writes
- * leaves into AIR — so a whole unclipped crown is 20 LEAVES. 20 is one tree and
+ * The widest crown layer is a 5x5 square minus its four corners = 21 columns, of
+ * which the centre one is the trunk — `plantTree` only writes leaves into AIR —
+ * so a whole unclipped layer is 20 LEAVES. 20 is one tree and
  * anything above it is two crowns that have merged.
  *
  * Measured per chunk, so a slab straddling a chunk border is undercounted —
@@ -673,7 +673,7 @@ const blockReport = (
   )
   lines.push(
     `  largest 4-connected LEAVES patch at one Y in one chunk: ${String(biggestLeafSheet)} blocks` +
-      `   (one whole crown is 20; more means fused canopies)`,
+      `   (one whole crown layer is 20; more means fused canopies)`,
   )
   lines.push('')
   lines.push('hollow-lake check (docs/design-notes.md DN-2)')

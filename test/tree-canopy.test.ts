@@ -55,20 +55,34 @@ const CHUNK_ORIGIN = { cx: -28, cz: -52 } as const
 /** A nearby forest sample where each alternate seed reaches tree-bearing terrain. */
 const OTHER_SEED_ORIGIN = { cx: -16, cz: 8 } as const
 
-/** Trunk height in `plantTree`, so the trunk block count converts to a tree count. */
-
 /**
- * Columns in one crown: a square of radius `TREE_CROWN_RADIUS` with its four
- * corners removed. 21 for radius 2.
+ * Columns in one crown's widest layer: a square of radius `TREE_CROWN_RADIUS`
+ * with its four corners removed. 21 for radius 2.
  */
 const CROWN_COLUMNS = (2 * TREE_CROWN_RADIUS + 1) ** 2 - 4
 
 /**
- * LEAVES in one crown. The trunk reaches the crown's own Y and `plantTree` only
- * writes leaves into AIR, so the centre column of a crown stays LOG and the leaf
- * patch is one smaller than the crown. 20 for radius 2.
+ * LEAVES in the widest layer of one crown. The trunk passes through that layer
+ * and `plantTree` only writes leaves into AIR, so its centre stays LOG and the
+ * leaf patch is one smaller than the layer. 20 for radius 2.
  */
 const CROWN_LEAF_BLOCKS = CROWN_COLUMNS - 1
+
+/**
+ * One crown, drawn from the top down and written out here rather than imported,
+ * so that the generator is compared with a picture and not with itself. `above`
+ * is measured from the top log; `L` is a leaf and `T` the trunk.
+ */
+const WIDE_LAYER = ['.LLL.', 'LLLLL', 'LLTLL', 'LLLLL', '.LLL.'] as const
+const CROWN_LAYERS = [
+  { above: 1, rows: ['.....', '..L..', '.LLL.', '..L..', '.....'] },
+  { above: 0, rows: ['.....', '.LLL.', '.LTL.', '.LLL.', '.....'] },
+  { above: -1, rows: WIDE_LAYER },
+  { above: -2, rows: WIDE_LAYER },
+] as const
+
+/** Leaves start two blocks above the ground, so a short trunk folds its lower layers upwards. */
+const LOWEST_CROWN_OFFSET = 2
 
 type Region = {
   readonly width: number
@@ -186,6 +200,38 @@ const countTrunks = (region: Region): number => {
   return count
 }
 
+type Trunk = { readonly x: number; readonly z: number; readonly bottom: number; readonly top: number }
+
+const trunksOf = (region: Region): ReadonlyArray<Trunk> => {
+  const trunks: Array<Trunk> = []
+  for (let x = 0; x < region.width; x += 1) {
+    for (let z = 0; z < region.width; z += 1) {
+      const logs: Array<number> = []
+      for (let y = 0; y < CHUNK_HEIGHT; y += 1) {
+        if (at(region, x, z, y) === BLOCK.LOG) logs.push(y)
+      }
+      const bottom = logs[0]
+      const top = logs.at(-1)
+      if (bottom !== undefined && top !== undefined) trunks.push({ x, z, bottom, top })
+    }
+  }
+  return trunks
+}
+
+/** Every cell the picture above gives this trunk, keyed `x,z,y`. */
+const crownCells = ({ x, z, bottom, top }: Trunk): ReadonlySet<string> => {
+  const cells = new Set<string>()
+  for (const { above, rows } of CROWN_LAYERS) {
+    const y = Math.max(top + above, bottom - 1 + LOWEST_CROWN_OFFSET)
+    for (const [row, line] of rows.entries()) {
+      for (const [column, cell] of [...line].entries()) {
+        if (cell === 'L') cells.add(`${String(x + row - 2)},${String(z + column - 2)},${String(y)}`)
+      }
+    }
+  }
+  return cells
+}
+
 const region = stitch(SEED, CHUNK_SPAN, CHUNK_ORIGIN)
 const trees = countTrunks(region)
 const leaves = countBlock(region, BLOCK.LEAVES)
@@ -204,13 +250,23 @@ describe('the canopy in generated block data', () => {
     }),
   )
 
+  it.effect('covers every trunk: no top log is open to the sky', () =>
+    Effect.sync(() => {
+      const trunks = trunksOf(region)
+      const bare = trunks.filter(({ x, z, top }) => at(region, x, z, top + 1) !== BLOCK.LEAVES)
+
+      expect(trunks.length).toBeGreaterThan(50)
+      expect(bare, 'trunks whose end grain shows from above').toStrictEqual([])
+    }),
+  )
+
   /**
    * REGRESSION, docs/testing.md §4-b F-2: 78 blocks against 21 for one crown.
    *
    * Asserted as an equality, not a bound. `toBeLessThanOrEqual` would also pass
    * for a world with one tree in it, or none; `toBe` says the largest thing made
-   * of leaves anywhere in 64 chunks is exactly one whole crown, which is both
-   * the ceiling and the proof that full crowns are present.
+   * of leaves at any one height in 64 chunks is exactly one whole crown layer,
+   * which is both the ceiling and the proof that full crowns are present.
    */
   it.effect('never joins two crowns: the largest leaf patch at one Y is exactly one crown', () =>
     Effect.sync(() => {
@@ -220,7 +276,8 @@ describe('the canopy in generated block data', () => {
 
   /**
    * Every crown is whole. This is a stronger statement than it looks: it says no
-   * crown was clipped at a chunk border either.
+   * crown was clipped at a chunk border either. A crown cell without a leaf must
+   * hold the hillside it grew into, never air, and no leaf exists outside a crown.
    *
    * `plantTree` cannot write into a neighbouring chunk's buffer (that is the
    * chunk manager's job — docs/porting.md), so a crown near a border loses part
@@ -232,7 +289,15 @@ describe('the canopy in generated block data', () => {
    */
   it.effect('leaves no clipped crowns, because no candidate lands near a chunk border', () =>
     Effect.sync(() => {
-      expect(leaves).toBe(trees * CROWN_LEAF_BLOCKS)
+      const cells = trunksOf(region).flatMap((trunk) => [...crownCells(trunk)])
+      const contents = cells.map((key) => {
+        const [x = 0, z = 0, y = 0] = key.split(',').map(Number)
+        return { key, block: at(region, x, z, y) }
+      })
+
+      expect(new Set(cells).size, 'two crowns claim the same cell').toBe(cells.length)
+      expect(contents.filter(({ block }) => block === BLOCK.AIR), 'crown cells left open').toStrictEqual([])
+      expect(contents.filter(({ block }) => block === BLOCK.LEAVES).length).toBe(leaves)
 
       expect(CHUNK_SIZE_XZ % TREE_GRID_SIZE).toBe(0)
       expect(TREE_CELL_JITTER_ORIGIN).toBeGreaterThanOrEqual(TREE_CROWN_RADIUS)

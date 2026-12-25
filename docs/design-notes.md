@@ -334,6 +334,22 @@ if (fract(candidate.cellRng * TREE_DENSITY_ROLL_RNG_SCALE) >= treeDensity * TREE
 `density × TREE_GRID_AREA` の変換により、単位**面積**あたりの期待本数が保たれる。
 だから格子が 4×4 から 8×8 になっても本数は変わらない。
 
+### 樹冠の形
+
+`domain/terrain.ts` の `CROWN_LAYERS` は小さいオークの形で、幹の最上段を基準に 4 段ある。
+
+| 段 | 形 | 葉の数 |
+| --- | --- | ---: |
+| 1 つ上 | 十字（幹の真上を含む） | 5 |
+| 幹の最上段 | 3×3 | 8 |
+| 1 つ下 | 5×5 から四隅を除いた形 | 20 |
+| 2 つ下 | 5×5 から四隅を除いた形 | 20 |
+
+以前は幹の最上段と同じ高さに 1 段だけ葉を置いていたので、上から原木の年輪が見えた。
+葉は地表の 2 つ上より低い所には置かない。幹が 2〜3 段の木では下の段をその高さに重ねるので、
+葉は 25 枚か 33 枚になる。幹が 4 段以上なら 53 枚である。
+半径は 2 のままなので、最小間隔の式は変わらない。
+
 ### 最小間隔 6 は密度の上限でもある
 
 間隔 6 を守る配置は最大でも 1/36 ≒ **0.0278 本/柱**しか置けない。
@@ -354,6 +370,7 @@ if (fract(candidate.cellRng * TREE_DENSITY_ROLL_RNG_SCALE) >= treeDensity * TREE
 | ✅ `asks for no more trees than a non-fusing canopy can hold` | 密度の幾何学的上限 1/36 |
 | ✅ `grows denser in forest than in plains, at the same coordinates` | 密度が効いている |
 | ✅ `never joins two crowns: the largest leaf patch at one Y is exactly one crown` | **生成ブロックでの測定**（`test/tree-canopy.test.ts`） |
+| ✅ `covers every trunk: no top log is open to the sky` | 幹の真上が必ず葉である（`test/tree-canopy.test.ts`） |
 | ✅ `is tight: one block closer and the two crowns become one patch` | 閾値 6 が load-bearing であること |
 
 実装は `test/biome-and-trees.test.ts`（配置）と `test/tree-canopy.test.ts`（ブロック）。
