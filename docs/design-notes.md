@@ -669,7 +669,7 @@ surfaceY <= seaLevel + 1   -> BEACH
 
 したがって `surfaceY < seaLevel` の通常地形は OCEAN または BEACH になり、
 どちらの `underwaterTop` も `SAND` である。内陸湖は別の湖ノイズで検出されるが、
-`src/domain/surface-resolver.ts` は湖盆と湖岸の表面材質を明示的に BEACH として解決するため、
+`src/domain/surface-resolver.ts` は水没した湖盆と湖岸の表面材質を明示的に BEACH として解決するため、
 この経路でも水面下の top は `SAND` になる。`TerrainLevels.lakeLevel` は実際に湖水位の
 決定へ渡されており、以前の「湖マスクがない」「lakeLevel が未使用」という記述は誤りだった。
 
@@ -702,3 +702,32 @@ revision、COW、STM、dirty event、実チャンクへの mutation は worldgen
 ID 67 のような個別値も kernel の registry/API を通して扱い、worldgen が意味を再定義しない。
 worldgen 固有の13種/15値 biome と kernel の67種 biome の対応表は、生成用語彙と
 canonical ID の境界をまたぐため R-W1 / P6 で扱う。現版では対応表を新設しない。
+
+---
+
+<a id="dn-13"></a>
+## DN-13 ✅ 川岸は水面へなだらかに下がり、水の無い窪みは biome の地表のままにする
+
+`RIVER` の列だけを水面の下まで削ると、隣の列は元の高さのまま残り、岸が崖になる。
+`src/domain/terrain-column.ts` の `resolveTerrainSurfaceValues` は、川の気候帯からの距離を
+0（川の縁）から 1（岸の外側）で表し、その 2 乗で元の高さへ戻す。
+幅は `src/domain/lake-config.ts` の `RIVER_BANK_NOISE_WIDTH` と
+`RIVER_BANK_CONTINENTALNESS_WIDTH` が持つ。
+
+守る条件は 3 つある。
+
+- 岸は元の地形より高くならず、川の水面の 1 つ上と海面の高いほうより低くならない。岸は水没しない。
+- biome は、下げる前の高さで決める。岸を下げても biome の分布は変わらない。
+- `RIVER` の列は、湖ノイズの窪みと重なっても必ず水面より低い。川が途切れない。
+
+湖ノイズの窪みは、高い土地では水面より上で止まる。
+湖底の材料（砂）は、窪みの底が水面より低い列にだけ使う。
+
+公開の問い合わせ（`terrainColumnAt`）とチャンク生成は、同じ `resolveTerrainSurfaceValues` を通る。
+
+| テスト名 | 主張 |
+| --- | --- |
+| ✅ `slopes the land down to the river instead of leaving a cliff beside it` | 川に接する乾いた列は水面から 1〜3 の高さ |
+| ✅ `keeps every river column under water, even where a lake basin crosses it` | `RIVER` の列は必ず水没する |
+| ✅ `gives a basin above the water its own biome surface, not a lake bed` | 水の無い窪みは biome の地表 |
+| ✅ `resolves the same column for a public query and for chunk generation` | 2 経路の結果が一致する |

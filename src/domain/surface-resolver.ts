@@ -28,7 +28,7 @@ export const resolveSurfaceMaterial = (
   const { filler, top: dryTop, underwaterTop } = BIOME_SURFACES[biome]
   const submerged = surfaceY < waterLevel
 
-  if (options.hasLakeBasin) {
+  if (options.hasLakeBasin && submerged) {
     return {
       filler: BIOME_SURFACES.BEACH.filler,
       fillerDepth: 2,

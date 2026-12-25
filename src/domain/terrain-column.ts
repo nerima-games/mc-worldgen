@@ -6,15 +6,28 @@
  */
 import type { BiomeType, KernelBiomeType } from './biome.js'
 import {
+  CONTINENTALNESS_RIVER_MAX,
+  CONTINENTALNESS_RIVER_MIN,
+  RIVER_CENTER,
+  RIVER_HALF_WIDTH,
+  RIVER_NOISE_SCALE,
+  RIVER_WORLD_OFFSET,
+} from './biome-classifier.config.js'
+import {
   type ClimateSample,
   classifyBiomeFromClimate,
   peaksAndValleysFromWeirdness,
   refineKnownBiomeCategoryForKernel,
 } from './biome-classifier.js'
 import { DEFAULT_TERRAIN_LEVELS, type TerrainLevels } from './constants.js'
-import { LAKE_NOISE_SCALE, LAKE_WORLD_OFFSET } from './lake-config.js'
+import {
+  LAKE_NOISE_SCALE,
+  LAKE_WORLD_OFFSET,
+  RIVER_BANK_CONTINENTALNESS_WIDTH,
+  RIVER_BANK_NOISE_WIDTH,
+  RIVER_WATER_LEVEL,
+} from './lake-config.js'
 import { Option, Result } from 'effect'
-import { RIVER_NOISE_SCALE, RIVER_WORLD_OFFSET } from './biome-classifier.config.js'
 import { type ResolvedSurfaceMaterial, resolveSurfaceMaterial } from './surface-resolver.js'
 import { blockAxis, blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
 import { channelSeedValue, fbm2D, valueNoise2D } from './noise-compatibility.js'
@@ -42,6 +55,12 @@ const BIPOLAR_SCALE = 2
 const BIPOLAR_OFFSET = 1
 /** Unit frequency for the lake field after its world-space coordinates are scaled. */
 const LAKE_NOISE_UNIT_FREQUENCY = 1
+/** Bank distance at the edge of the river itself. */
+const RIVER_BANK_INNER_EDGE = 0
+/** Bank distance at which the terrain is no longer lowered. */
+const RIVER_BANK_OUTER_EDGE = 1
+/** How far the lowest bank block sits above the river's water. */
+const RIVER_BANK_FREEBOARD = 1
 
 /** Remaps a `[0, 1]` sample to `[-1, 1]`. */
 const toBipolar = (unitValue: number): number => unitValue * BIPOLAR_SCALE - BIPOLAR_OFFSET
@@ -210,6 +229,65 @@ const resolveGenerationBiomes = (
   return { biome, climate, kernelBiome }
 }
 
+type TerrainSurfaceValues = Readonly<{
+  readonly lakeBasinY: number | null
+  readonly surface: ResolvedSurfaceMaterial
+  readonly surfaceY: number
+  readonly waterLevel: number | null
+}>
+
+/** 0 where the climate forms a river, rising to 1 where its banks meet the surrounding terrain. */
+const riverBankDistance = ({ continentalness, riverNoise }: ClimateSample): number =>
+  Math.min(
+    RIVER_BANK_OUTER_EDGE,
+    Math.max(
+      RIVER_BANK_INNER_EDGE,
+      (Math.abs(riverNoise - RIVER_CENTER) - RIVER_HALF_WIDTH) / RIVER_BANK_NOISE_WIDTH,
+      (CONTINENTALNESS_RIVER_MIN - continentalness) / RIVER_BANK_CONTINENTALNESS_WIDTH,
+      (continentalness - CONTINENTALNESS_RIVER_MAX) / RIVER_BANK_CONTINENTALNESS_WIDTH,
+    ),
+  )
+
+/**
+ * Lowers the terrain beside a river so its banks slope to the water.
+ *
+ * The result never drops below the first dry block above the river or below
+ * sea level, so a bank cannot flood.
+ */
+const riverBankSurfaceY = (climate: ClimateSample, initialSurfaceY: number, levels: TerrainLevels): number => {
+  const waterlineY = Math.max(RIVER_WATER_LEVEL + RIVER_BANK_FREEBOARD, levels.seaLevel)
+  if (initialSurfaceY <= waterlineY) {
+    return initialSurfaceY
+  }
+  const distance = riverBankDistance(climate)
+  return Math.round(waterlineY + (initialSurfaceY - waterlineY) * distance * distance)
+}
+
+/** The one resolver behind both public column queries and chunk generation. */
+const resolveTerrainSurfaceValues = (
+  query: Readonly<{
+    readonly seed: NoiseSeed
+    readonly wx: number
+    readonly wz: number
+    readonly levels: TerrainLevels
+    readonly biome: BiomeType
+    readonly climate: ClimateSample
+    readonly initialSurfaceY: number
+  }>,
+): TerrainSurfaceValues => {
+  const { seed, wx, wz, levels, biome, climate, initialSurfaceY } = query
+  const groundY = riverBankSurfaceY(climate, initialSurfaceY, levels)
+  const lakeNoiseValue = lakeNoiseAt(seed, wx, wz)
+  const lakeBasinY = computeLakeBasinY(biome, lakeNoiseValue, groundY, levels)
+  const surfaceY = resolveSurfaceYFromBasin(biome, groundY, lakeBasinY)
+  const waterLevel = determineWaterLevelValue(biome, surfaceY, lakeBasinY, levels)
+  const surface = resolveSurfaceMaterial(biome, surfaceY, waterLevel ?? levels.seaLevel, {
+    hasLakeBasin: lakeBasinY !== null,
+    isShore: isLakeShoreColumnForGeneration(lakeBasinY, lakeNoiseValue, surfaceY, levels),
+  })
+  return { lakeBasinY, surface, surfaceY, waterLevel }
+}
+
 export const resolveTerrainColumnForGenerationValue = (
   seed: NoiseSeed,
   wx: BlockAxis,
@@ -218,24 +296,12 @@ export const resolveTerrainColumnForGenerationValue = (
   initialSurfaceY: BlockAxis,
 ): TerrainColumnForGeneration => {
   const { biome, climate, kernelBiome } = resolveGenerationBiomes(seed, wx, wz, levels, initialSurfaceY)
-  const lakeNoiseValue = lakeNoiseAt(seed, wx, wz)
-  const lakeBasinY = computeLakeBasinY(biome, lakeNoiseValue, initialSurfaceY, levels)
-  const resolvedSurfaceY = resolveSurfaceYFromBasin(biome, initialSurfaceY, lakeBasinY)
-  const waterLevel = determineWaterLevelValue(biome, resolvedSurfaceY, lakeBasinY, levels)
-  const surface = resolveSurfaceMaterial(biome, resolvedSurfaceY, waterLevel ?? levels.seaLevel, {
-    hasLakeBasin: lakeBasinY !== null,
-    isShore: isLakeShoreColumnForGeneration(lakeBasinY, lakeNoiseValue, resolvedSurfaceY, levels),
-  })
-
   return {
+    ...resolveTerrainSurfaceValues({ biome, climate, initialSurfaceY, levels, seed, wx, wz }),
     biome,
     initialSurfaceY,
     kernelBiome,
-    lakeBasinY,
-    surface,
-    surfaceY: resolvedSurfaceY,
     temperature: climate.temperature,
-    waterLevel,
   }
 }
 
@@ -258,41 +324,12 @@ type TerrainColumnValues = Readonly<{
   readonly waterLevel: number | null
 }>
 
-type TerrainSurfaceValues = Readonly<{
-  readonly lakeBasinY: number | null
-  readonly surface: ResolvedSurfaceMaterial
-  readonly surfaceY: number
-  readonly waterLevel: number | null
-}>
-
-const resolveTerrainSurfaceValues = (
-  query: Readonly<{
-    readonly seed: NoiseSeed
-    readonly wx: number
-    readonly wz: number
-    readonly levels: TerrainLevels
-    readonly biome: BiomeType
-    readonly initialSurfaceY: number
-  }>,
-): TerrainSurfaceValues => {
-  const { seed, wx, wz, levels, biome, initialSurfaceY } = query
-  const lakeNoiseValue = lakeNoiseAt(seed, wx, wz)
-  const lakeBasinY = computeLakeBasinY(biome, lakeNoiseValue, initialSurfaceY, levels)
-  const surfaceY = resolveSurfaceYFromBasin(biome, initialSurfaceY, lakeBasinY)
-  const waterLevel = determineWaterLevelValue(biome, surfaceY, lakeBasinY, levels)
-  const surface = resolveSurfaceMaterial(biome, surfaceY, waterLevel ?? levels.seaLevel, {
-    hasLakeBasin: lakeBasinY !== null,
-    isShore: isLakeShoreColumnForGeneration(lakeBasinY, lakeNoiseValue, surfaceY, levels),
-  })
-  return { lakeBasinY, surface, surfaceY, waterLevel }
-}
-
 const resolveTerrainColumnValues = (seed: NoiseSeed, wx: number, wz: number, levels: TerrainLevels): TerrainColumnValues => {
   const continentalness = continentalnessAt(seed, wx, wz)
   const initialSurfaceY = surfaceHeightValueFromContinentalness(continentalness)
   const climate = climateAtWithContinentalness(seed, wx, wz, toBipolar(continentalness))
   const biome = biomeForWithClimate({ continentalness, levels, seed, surfaceY: initialSurfaceY, wx, wz }, climate)
-  const surfaceValues = resolveTerrainSurfaceValues({ biome, initialSurfaceY, levels, seed, wx, wz })
+  const surfaceValues = resolveTerrainSurfaceValues({ biome, climate, initialSurfaceY, levels, seed, wx, wz })
   return {
     biome,
     initialSurfaceY,
