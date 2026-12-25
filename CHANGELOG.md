@@ -1,5 +1,17 @@
 # @nerima-games/mc-worldgen
 
+## 0.15.0
+
+### Minor Changes
+
+- Grow trees with a four-layer crown that covers the trunk. Leaves used to form one flat layer level with the top log, so the end grain of the log showed from above. A tree now has up to 53 leaf blocks instead of 20, still within two blocks of its trunk. Generated terrain changes for every seed that has trees: crowns differ between chunks a world has already saved and chunks it generates later, and a few ground plants next to trees on slopes give way to leaves. Trunks, ground, biomes and structures stay where they were.
+
+- Slope river banks down to the water instead of leaving cliffs, keep rivers continuous where a lake basin crosses them, and stop covering dry basins in mountains and other biomes with sand. Generated terrain changes for every seed: chunks that a saved world has not generated yet can meet its existing chunks with a step. Biomes stay where they were. Lakes can cover ground that was dry beside a river, and villages and other structures can appear or disappear where the ground changed.
+
+### Patch Changes
+
+- `terrainColumnAt` now returns the column that chunk generation produces. Its `biome`, `initialSurfaceY`, `lakeBasinY`, `surface`, `surfaceY`, and `waterLevel` change for most columns, because it used to start from a separate height estimate. The type is unchanged, and so is generated terrain. The result describes the ground before caves, ravines, structures, and plants. Pass its `biome` and `surfaceY` to `villageVillagerSpawnsForChunk`: `surfaceHeightAt` returns the height before rivers and lakes lower the ground, so villagers planned from it can end up in the air or where no village was generated.
+
 ## 0.14.0
 
 ### Minor Changes
