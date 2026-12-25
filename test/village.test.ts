@@ -100,12 +100,12 @@ const VILLAGE_REMOTE_OUTLIER_SITE = {
   z: blockAxis(VILLAGE_REMOTE_OUTLIER.siteZ),
 }
 const VILLAGE_SEED_2_SITE_SAMPLE = {
-  regionX: 6,
-  regionZ: -2,
-  ring: 64,
+  regionX: -8,
+  regionZ: 1,
+  ring: 72,
   seed: 2,
-  siteX: 1042,
-  siteZ: -199,
+  siteX: -1153,
+  siteZ: 244,
 } as const
 const VILLAGE_SEED_3_SITE_SAMPLE = {
   regionX: 5,
@@ -131,7 +131,7 @@ const VILLAGE_NO_SITE_WITHIN_48_SEED = 20260728
  * seed 1 remains a remote outlier at ring 92. The remaining sample uses seed 4
  * and the three original repro seeds with ordinary availability.
  *
- * The previous 48-ring cutoff excluded real sites at rings 51, 64, 75, and 52
+ * The previous 48-ring cutoff excluded real sites at rings 51, 72, 75, and 52
  * in the interpolated terrain. The 80-ring bound captures those without treating
  * seed 1's ring-92 site as nearby.
  */
@@ -344,7 +344,7 @@ describe('villages are findable on real terrain (worldgen-village-availability)'
     }),
   )
 
-  it.effect('records seed 2 village at its generated-terrain spawn ring 64', () =>
+  it.effect('records seed 2 village at its generated-terrain spawn ring 72', () =>
     Effect.sync(() => {
       const seed = noiseSeed(VILLAGE_SEED_2_SITE_SAMPLE.seed)
       const terrain = makeActualTerrain(VILLAGE_SEED_2_SITE_SAMPLE.seed)

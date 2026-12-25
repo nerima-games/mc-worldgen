@@ -31,7 +31,11 @@ describe('lake and river terrain resolution', () => {
       expect(resolveSurfaceY('RIVER', 50, Option.none())).toBe(52)
       expect(resolveSurfaceY('RIVER', 65, Option.none())).toBe(60)
       expect(resolveSurfaceY('RIVER', 80, Option.some(blockAxis(44)))).toBe(44)
+      expect(resolveSurfaceY('RIVER', 80, Option.some(blockAxis(61)))).toBe(61)
+      expect(resolveSurfaceY('RIVER', 80, Option.some(blockAxis(62)))).toBe(60)
+      expect(resolveSurfaceY('RIVER', 80, Option.some(blockAxis(70)))).toBe(60)
       expect(resolveSurfaceY('PLAINS', 80, Option.none())).toBe(80)
+      expect(resolveSurfaceY('PLAINS', 80, Option.some(blockAxis(70)))).toBe(70)
     }),
   )
 
@@ -106,6 +110,9 @@ describe('surface material resolution', () => {
         submerged: true,
         top: BLOCK.SAND,
       })
+      expect(resolveSurfaceMaterial('MOUNTAINS', 90, 63, { hasLakeBasin: true, isShore: false })).toStrictEqual(
+        resolveSurfaceMaterial('MOUNTAINS', 90, 63),
+      )
       expect(resolveSurfaceMaterial('PLAINS', 65, 63, { hasLakeBasin: false, isShore: true })).toStrictEqual({
         filler: BLOCK.DIRT,
         fillerDepth: 2,

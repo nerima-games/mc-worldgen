@@ -669,7 +669,7 @@ surfaceY <= seaLevel + 1   -> BEACH
 
 したがって `surfaceY < seaLevel` の通常地形は OCEAN または BEACH になり、
 どちらの `underwaterTop` も `SAND` である。内陸湖は別の湖ノイズで検出されるが、
-`src/domain/surface-resolver.ts` は湖盆と湖岸の表面材質を明示的に BEACH として解決するため、
+`src/domain/surface-resolver.ts` は水没した湖盆と湖岸の表面材質を明示的に BEACH として解決するため、
 この経路でも水面下の top は `SAND` になる。`TerrainLevels.lakeLevel` は実際に湖水位の
 決定へ渡されており、以前の「湖マスクがない」「lakeLevel が未使用」という記述は誤りだった。
 
@@ -702,3 +702,52 @@ revision、COW、STM、dirty event、実チャンクへの mutation は worldgen
 ID 67 のような個別値も kernel の registry/API を通して扱い、worldgen が意味を再定義しない。
 worldgen 固有の13種/15値 biome と kernel の67種 biome の対応表は、生成用語彙と
 canonical ID の境界をまたぐため R-W1 / P6 で扱う。現版では対応表を新設しない。
+
+---
+
+<a id="dn-13"></a>
+## DN-13 ✅ 川岸は水面へなだらかに下がり、水の無い窪みは biome の地表のままにする
+
+`RIVER` の列だけを水面の下まで削ると、隣の列は元の高さのまま残り、岸が崖になる。
+`src/domain/terrain-column.ts` の `resolveTerrainSurfaceValues` は、川の気候帯からの距離を
+0（川の縁）から 1（岸の外側）で表し、その 2 乗で元の高さへ戻す。
+幅は `src/domain/lake-config.ts` の `RIVER_BANK_NOISE_WIDTH` と
+`RIVER_BANK_CONTINENTALNESS_WIDTH` が持つ。
+
+守る条件は 3 つある。
+
+- 川岸の傾きは、元の地形より高い地面も、川の水面の 1 つ上と海面の高いほうより低い地面も作らない。
+  湖の窪みは、下げた後の地面から計算する。このため、岸に重なる窪みの底が水面より低くなり、乾いていた列が湖になることがある。
+- biome は、下げる前の高さで決める。岸を下げても biome の分布は変わらない。
+- `RIVER` の列は、湖ノイズの窪みと重なっても必ず水面より低い。川が途切れない。
+  川の水面より低い窪みは、そのまま川底になる。
+
+幅を広げると傾きはなだらかになり、川から遠い列まで下がる。
+生成と同じ density の高さで 5 つの種の岸 349 か所を測ると、川に接する土地は、下げる前は中央値で水面の 14 上、最も高い所で 51 上にある。
+岸から外へ 24 ブロック歩く間の隣り合う列の段差は、99 パーセンタイルと最大で次のとおり。下げる前の地形では 11 と 16 である。
+
+| 幅（river noise、continentalness） | 段差の 99 パーセンタイル | 段差の最大 | 川から 64〜96 ブロックの乾いた列のうち下がる割合 |
+| --- | --- | --- | --- |
+| 0.05、0.3 | 8 | 14 | 13% |
+| 0.03、0.15（いま） | 9 | 16 | 3% |
+| 0.02、0.1 | 10 | 16 | 0% |
+
+湖ノイズの窪みは、高い土地では水面より上で止まる。
+湖底の材料（砂）は、窪みの底が水面より低い列にだけ使う。
+
+公開の問い合わせ（`terrainColumnAt`）は、チャンク生成と同じ density の高さから始まり、同じ関数で列を求める。
+答えるのは、洞窟、峡谷、構造物、植物を置く前の地面である。
+`surfaceHeightAt` は、川岸や湖で下げる前の高さを返す。
+村の計画のように生成と同じ地面が要る処理には、`terrainColumnAt` の高さと biome を渡す。
+
+地面の高さが変わると、村などの構造物の置き場所も変わる。平らな土地の条件を満たさなくなった場所からは消え、満たすようになった場所に現れる。
+
+| テスト名 | 主張 |
+| --- | --- |
+| ✅ `slopes the land down to the river instead of leaving a cliff beside it` | 川に接する乾いた列は水面から 1〜3 の高さ |
+| ✅ `keeps every river column under water, even where a lake basin crosses it` | `RIVER` の列は必ず水没する |
+| ✅ `gives a basin above the water its own biome surface, not a lake bed` | 水の無い窪みは biome の地表 |
+| ✅ `finds water in the same columns as the generated chunks` | density の高さから求めた列と、生成したチャンクで、水のある列が一致する |
+| ✅ `resolves a public query and a generated column alike` | 公開の問い合わせと、生成と同じ手順で求めた列が一致する |
+| ✅ `reports the height and water of every generated column` | 公開の問い合わせの高さと水の有無が、生成したチャンクのブロックと一致する |
+| ✅ `places villagers inside the houses of the generated village` | 公開の問い合わせを渡した村人の計画が、生成された村の家の中に入る |
