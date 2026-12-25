@@ -64,12 +64,14 @@ export const resolveSurfaceYFromBasin = (biome: BiomeType, initialSurfaceY: numb
   if (biome !== 'RIVER') {
     return lakeBasinY ?? initialSurfaceY
   }
+  if (lakeBasinY !== null && lakeBasinY < RIVER_WATER_LEVEL) {
+    return lakeBasinY
+  }
 
-  const riverBedY = Math.max(
+  return Math.max(
     RIVER_WATER_LEVEL - RIVER_MAX_CUT,
     Math.min(initialSurfaceY - RIVER_MIN_CUT, RIVER_WATER_LEVEL - RIVER_SURFACE_CEILING_OFFSET),
   )
-  return Math.min(riverBedY, lakeBasinY ?? riverBedY)
 }
 
 export const determineWaterLevelValue = (
