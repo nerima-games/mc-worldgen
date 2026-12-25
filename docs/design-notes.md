@@ -735,10 +735,10 @@ canonical ID の境界をまたぐため R-W1 / P6 で扱う。現版では対�
 湖ノイズの窪みは、高い土地では水面より上で止まる。
 湖底の材料（砂）は、窪みの底が水面より低い列にだけ使う。
 
-公開の問い合わせ（`terrainColumnAt`）とチャンク生成は、同じ `resolveTerrainSurfaceValues` を通るが、渡す高さが違う。
-公開の問い合わせは continentalness から求めた高さを、チャンク生成は density から求めた高さを渡す。
-このため、`terrainColumnAt` の高さと水の有無は、生成された地形と多くの列で違う。
-下の試験は、公開の問い合わせを調べる最後の 1 つを除いて、density の高さか生成したチャンクを使う。
+公開の問い合わせ（`terrainColumnAt`）は、チャンク生成と同じ density の高さから始まり、同じ関数で列を求める。
+答えるのは、洞窟、峡谷、構造物、植物を置く前の地面である。
+`surfaceHeightAt` は、川岸や湖で下げる前の高さを返す。
+村の計画のように生成と同じ地面が要る処理には、`terrainColumnAt` の高さと biome を渡す。
 
 地面の高さが変わると、村などの構造物の置き場所も変わる。平らな土地の条件を満たさなくなった場所からは消え、満たすようになった場所に現れる。
 
@@ -748,4 +748,6 @@ canonical ID の境界をまたぐため R-W1 / P6 で扱う。現版では対�
 | ✅ `keeps every river column under water, even where a lake basin crosses it` | `RIVER` の列は必ず水没する |
 | ✅ `gives a basin above the water its own biome surface, not a lake bed` | 水の無い窪みは biome の地表 |
 | ✅ `finds water in the same columns as the generated chunks` | density の高さから求めた列と、生成したチャンクで、水のある列が一致する |
-| ✅ `resolves a public query and a generated column alike when both start from the same height` | 同じ高さを渡せば、2 経路の結果が一致する |
+| ✅ `resolves a public query and a generated column alike` | 公開の問い合わせと、生成と同じ手順で求めた列が一致する |
+| ✅ `reports the height and water of every generated column` | 公開の問い合わせの高さと水の有無が、生成したチャンクのブロックと一致する |
+| ✅ `places villagers inside the houses of the generated village` | 公開の問い合わせを渡した村人の計画が、生成された村の家の中に入る |

@@ -29,7 +29,7 @@ const LONGEST_BIOME_WAVELENGTH_BLOCKS = Math.max(
 const SEA_LEVEL_MIN_SHARE = 0.33
 const SEA_LEVEL_MAX_SHARE = 0.5
 const LEGACY_DRY_COLUMN = { wx: 0, wz: 0 }
-const LEGACY_LAKE_COLUMN = { wx: -512, wz: -96 }
+const LEGACY_LAKE_COLUMN = { wx: -992, wz: -192 }
 
 const OCEAN_BIOMES: ReadonlySet<KernelBiomeType> = new Set([
   'cold_ocean',

@@ -148,22 +148,15 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
     }),
   )
 
-  it.effect('resolves a public query and a generated column alike when both start from the same height', () =>
+  it.effect('resolves a public query and a generated column alike', () =>
     Effect.sync(() => {
-      for (const { wx, wz } of samples) {
+      for (const { column: generated, wx, wz } of samples) {
         const column = resolveTerrainColumn(noiseSeed(seed), wx, wz, DEFAULT_TERRAIN_LEVELS)
-        const generated = Result.getOrThrow(resolveTerrainColumnForGeneration(
-          noiseSeed(seed),
-          blockAxis(wx),
-          blockAxis(wz),
-          DEFAULT_TERRAIN_LEVELS,
-          column.initialSurfaceY,
-        ))
-        expect(generated).toStrictEqual({
+        expect({
           ...column,
           kernelBiome: generated.kernelBiome,
           lakeBasinY: Option.getOrNull(column.lakeBasinY),
-        })
+        }).toStrictEqual(generated)
       }
     }),
   )

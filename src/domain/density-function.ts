@@ -66,7 +66,7 @@ export const continentalnessAt = (seed: NoiseSeed, wx: number, wz: number): numb
     persistence: 0.5,
   })
 
-export const surfaceHeightValueFromContinentalness = (continentalness: number): number =>
+const surfaceHeightValueFromContinentalness = (continentalness: number): number =>
   Math.floor(MIN_SURFACE_Y + (MAX_SURFACE_Y - MIN_SURFACE_Y) * stretch(continentalness))
 
 export const surfaceHeightFromContinentalness = (continentalness: number): BlockAxisValue => {

@@ -32,7 +32,7 @@ import { type ResolvedSurfaceMaterial, resolveSurfaceMaterial } from './surface-
 import { blockAxis, blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
 import { channelSeedValue, fbm2D, valueNoise2D } from './noise-compatibility.js'
 import { computeLakeBasinY, determineWaterLevelValue, isLakeShoreColumnForGeneration, resolveSurfaceYFromBasin } from './lake-generator.js'
-import { continentalnessAt, surfaceHeightFromContinentalness, surfaceHeightValueFromContinentalness } from './density-function.js'
+import { continentalnessAt, surfaceHeightAt, surfaceHeightFromContinentalness } from './density-function.js'
 import type { NoiseSeed } from '@nerima-games/mc-noise'
 
 type BlockAxis = import('@nerima-games/mc-kernel/domain/coordinates').BlockAxis
@@ -275,7 +275,6 @@ const riverBankSurfaceY = ({ biome, climate, initialSurfaceY, levels }: TerrainS
   return Math.round(waterlineY + (initialSurfaceY - waterlineY) * distance * distance)
 }
 
-/** Shared by public column queries and chunk generation, which pass different initial heights. */
 const resolveTerrainSurfaceValues = (query: TerrainSurfaceQuery): TerrainSurfaceValues => {
   const { seed, wx, wz, levels, biome } = query
   const groundY = riverBankSurfaceY(query)
@@ -316,33 +315,6 @@ export const resolveTerrainColumnForGeneration = (
 ): Result.Result<TerrainColumnForGeneration, never> =>
   Result.succeed(resolveTerrainColumnForGenerationValue(seed, wx, wz, levels, initialSurfaceY))
 
-type TerrainColumnValues = Readonly<{
-  readonly biome: BiomeType
-  readonly initialSurfaceY: number
-  readonly lakeBasinY: number | null
-  readonly surface: ResolvedSurfaceMaterial
-  readonly surfaceY: number
-  readonly temperature: number
-  readonly waterLevel: number | null
-}>
-
-const resolveTerrainColumnValues = (seed: NoiseSeed, wx: number, wz: number, levels: TerrainLevels): TerrainColumnValues => {
-  const continentalness = continentalnessAt(seed, wx, wz)
-  const initialSurfaceY = surfaceHeightValueFromContinentalness(continentalness)
-  const climate = climateAtWithContinentalness(seed, wx, wz, toBipolar(continentalness))
-  const biome = biomeForWithClimate({ continentalness, levels, seed, surfaceY: initialSurfaceY, wx, wz }, climate)
-  const surfaceValues = resolveTerrainSurfaceValues({ biome, climate, initialSurfaceY, levels, seed, wx, wz })
-  return {
-    biome,
-    initialSurfaceY,
-    lakeBasinY: surfaceValues.lakeBasinY,
-    surface: surfaceValues.surface,
-    surfaceY: surfaceValues.surfaceY,
-    temperature: climate.temperature,
-    waterLevel: surfaceValues.waterLevel,
-  }
-}
-
 const blockAxisOrNull = (value: number | null): BlockAxis | null => {
   if (value === null) {
     return null
@@ -350,23 +322,20 @@ const blockAxisOrNull = (value: number | null): BlockAxis | null => {
   return blockAxisFromKnownSafeInteger(value)
 }
 
+/** The column chunk generation produces, before caves, ravines, structures, and plants. */
 export const resolveTerrainColumn = (seed: NoiseSeed, wx: number, wz: number, levels: TerrainLevels): TerrainColumn => {
-  const column = resolveTerrainColumnValues(seed, wx, wz, levels)
-  const columnWithBlockAxes = {
-    ...column,
-    initialSurfaceY: blockAxisFromKnownSafeInteger(column.initialSurfaceY),
-    surfaceY: blockAxisFromKnownSafeInteger(column.surfaceY),
-    waterLevel: blockAxisOrNull(column.waterLevel),
-  }
-  if (column.lakeBasinY === null) {
-    return {
-      ...columnWithBlockAxes,
-      lakeBasinY: Option.none(),
-    }
-  }
+  const x = blockAxisFromKnownSafeInteger(wx)
+  const z = blockAxisFromKnownSafeInteger(wz)
+  const initialSurfaceY = surfaceHeightAt(seed, x, z)
+  const column = resolveTerrainColumnForGenerationValue(seed, x, z, levels, initialSurfaceY)
   return {
-    ...columnWithBlockAxes,
-    lakeBasinY: Option.some(blockAxisFromKnownSafeInteger(column.lakeBasinY)),
+    biome: column.biome,
+    initialSurfaceY,
+    lakeBasinY: Option.map(Option.fromNullishOr(column.lakeBasinY), blockAxisFromKnownSafeInteger),
+    surface: column.surface,
+    surfaceY: blockAxisFromKnownSafeInteger(column.surfaceY),
+    temperature: column.temperature,
+    waterLevel: blockAxisOrNull(column.waterLevel),
   }
 }
 
