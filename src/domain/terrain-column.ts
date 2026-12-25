@@ -262,8 +262,9 @@ const riverBankDistance = ({ continentalness, riverNoise }: ClimateSample): numb
  * Lowers the terrain beside a river so its banks slope to the water.
  *
  * The result never drops below the first dry block above the river or below
- * sea level, so a bank cannot flood. The river's own columns keep their height
- * here, because the river bed is cut from it.
+ * sea level. A lake basin is cut from the lowered height afterwards, so it can
+ * still put a bank under water. The river's own columns keep their height here,
+ * because the river bed is cut from it.
  */
 const riverBankSurfaceY = ({ biome, climate, initialSurfaceY, levels }: TerrainSurfaceQuery): number => {
   const waterlineY = Math.max(RIVER_WATER_LEVEL + RIVER_BANK_FREEBOARD, levels.seaLevel)
@@ -274,7 +275,7 @@ const riverBankSurfaceY = ({ biome, climate, initialSurfaceY, levels }: TerrainS
   return Math.round(waterlineY + (initialSurfaceY - waterlineY) * distance * distance)
 }
 
-/** The one resolver behind both public column queries and chunk generation. */
+/** Shared by public column queries and chunk generation, which pass different initial heights. */
 const resolveTerrainSurfaceValues = (query: TerrainSurfaceQuery): TerrainSurfaceValues => {
   const { seed, wx, wz, levels, biome } = query
   const groundY = riverBankSurfaceY(query)

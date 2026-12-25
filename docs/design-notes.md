@@ -716,7 +716,8 @@ canonical ID の境界をまたぐため R-W1 / P6 で扱う。現版では対�
 
 守る条件は 3 つある。
 
-- 岸は元の地形より高くならず、川の水面の 1 つ上と海面の高いほうより低くならない。岸は水没しない。
+- 川岸の傾きは、元の地形より高い地面も、川の水面の 1 つ上と海面の高いほうより低い地面も作らない。
+  湖の窪みは、下げた後の地面から計算する。このため、岸に重なる窪みの底が水面より低くなり、乾いていた列が湖になることがある。
 - biome は、下げる前の高さで決める。岸を下げても biome の分布は変わらない。
 - `RIVER` の列は、湖ノイズの窪みと重なっても必ず水面より低い。川が途切れない。
   川の水面より低い窪みは、そのまま川底になる。
@@ -729,11 +730,17 @@ canonical ID の境界をまたぐため R-W1 / P6 で扱う。現版では対�
 湖ノイズの窪みは、高い土地では水面より上で止まる。
 湖底の材料（砂）は、窪みの底が水面より低い列にだけ使う。
 
-公開の問い合わせ（`terrainColumnAt`）とチャンク生成は、同じ `resolveTerrainSurfaceValues` を通る。
+公開の問い合わせ（`terrainColumnAt`）とチャンク生成は、同じ `resolveTerrainSurfaceValues` を通るが、渡す高さが違う。
+公開の問い合わせは continentalness から求めた高さを、チャンク生成は density から求めた高さを渡す。
+このため、`terrainColumnAt` の高さと水の有無は、生成された地形と多くの列で違う。
+下の試験は、公開の問い合わせを調べる最後の 1 つを除いて、density の高さか生成したチャンクを使う。
+
+地面の高さが変わると、村などの構造物の置き場所も変わる。平らな土地の条件を満たさなくなった場所からは消え、満たすようになった場所に現れる。
 
 | テスト名 | 主張 |
 | --- | --- |
 | ✅ `slopes the land down to the river instead of leaving a cliff beside it` | 川に接する乾いた列は水面から 1〜3 の高さ |
 | ✅ `keeps every river column under water, even where a lake basin crosses it` | `RIVER` の列は必ず水没する |
 | ✅ `gives a basin above the water its own biome surface, not a lake bed` | 水の無い窪みは biome の地表 |
-| ✅ `resolves the same column for a public query and for chunk generation` | 2 経路の結果が一致する |
+| ✅ `finds water in the same columns as the generated chunks` | density の高さから求めた列と、生成したチャンクで、水のある列が一致する |
+| ✅ `resolves a public query and a generated column alike when both start from the same height` | 同じ高さを渡せば、2 経路の結果が一致する |

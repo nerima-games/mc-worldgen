@@ -1,11 +1,12 @@
 import { describe, expect, it } from '@effect/vitest'
 import { Effect, Option, Result } from 'effect'
 import { BLOCK } from '../src/domain/biome'
-import { CHUNK_SIZE_XZ, DEFAULT_TERRAIN_LEVELS, blockIndex } from '../src/domain/constants'
+import { CHUNK_HEIGHT, CHUNK_SIZE_XZ, DEFAULT_TERRAIN_LEVELS, blockIndex } from '../src/domain/constants'
+import { createTerrainDensitySampler } from '../src/domain/density-function'
 import { RIVER_WATER_LEVEL } from '../src/domain/lake-config'
 import { resolveSurfaceMaterial } from '../src/domain/surface-resolver'
 import {
-  type TerrainColumn,
+  type TerrainColumnForGeneration,
   climateAt,
   resolveTerrainColumn,
   resolveTerrainColumnForGeneration,
@@ -16,7 +17,7 @@ import { generateChunkAt } from './helpers/unwrapped-worldgen'
 const HOST_SEED = 20260728
 const SEEDS = [1, 4242, HOST_SEED] as const
 const SURVEY_HALF_SPAN = 1536
-const SURVEY_STRIDE = 128
+const SURVEY_STRIDE = 64
 const MAX_WALK = 80
 const MAX_BANK_RISE = 3
 /** Where the bed of a river without a lake basin sits, as it did before the banks were sloped. */
@@ -26,28 +27,53 @@ const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
 const CATALOG_MOUNTAIN = { wx: 340, wz: 468 }
 const CATALOG_RIVER = { cx: 33, cz: -9 }
 
-type Sample = Readonly<{ column: TerrainColumn; wx: number; wz: number }>
+type ColumnAt = (wx: number, wz: number) => TerrainColumnForGeneration
+type Sample = Readonly<{ column: TerrainColumnForGeneration; wx: number; wz: number }>
 
-const columnAt = (seed: number, wx: number, wz: number): TerrainColumn =>
-  resolveTerrainColumn(noiseSeed(seed), wx, wz, DEFAULT_TERRAIN_LEVELS)
+/** Resolves columns from the density height, as chunk generation does. */
+const generatedColumns = (seedValue: number): ColumnAt => {
+  const seed = noiseSeed(seedValue)
+  const sampler = Result.getOrThrow(createTerrainDensitySampler(seed))
+  return (x, z) => {
+    const wx = blockAxis(x)
+    const wz = blockAxis(z)
+    const initialSurfaceY = Result.getOrThrow(sampler.surfaceHeightAt(wx, wz))
+    return Result.getOrThrow(resolveTerrainColumnForGeneration(seed, wx, wz, DEFAULT_TERRAIN_LEVELS, initialSurfaceY))
+  }
+}
 
-const isWet = ({ surfaceY, waterLevel }: TerrainColumn): boolean => waterLevel !== null && surfaceY < waterLevel
+const isWet = ({ surfaceY, waterLevel }: TerrainColumnForGeneration): boolean => waterLevel !== null && surfaceY < waterLevel
 
-const survey = (seed: number): ReadonlyArray<Sample> => {
+const topBlock = (blocks: ReturnType<typeof generateChunkAt>['blocks'], lx: number, lz: number) => {
+  let y = CHUNK_HEIGHT - 1
+  while (y > 0 && blocks[blockIndex(lx, y, lz)] === BLOCK.AIR) {
+    y -= 1
+  }
+  return { block: blocks[blockIndex(lx, y, lz)], y }
+}
+
+const catalogRiverChunks = () =>
+  [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dz) => {
+    const cx = CATALOG_RIVER.cx + dx
+    const cz = CATALOG_RIVER.cz + dz
+    return { cx, cz, ...generateChunkAt(noiseSeed(HOST_SEED), chunkAxis(cx), chunkAxis(cz), { decorate: false }) }
+  }))
+
+const survey = (columnAt: ColumnAt): ReadonlyArray<Sample> => {
   const samples: Array<Sample> = []
   for (let wx = -SURVEY_HALF_SPAN; wx <= SURVEY_HALF_SPAN; wx += SURVEY_STRIDE) {
     for (let wz = -SURVEY_HALF_SPAN; wz <= SURVEY_HALF_SPAN; wz += SURVEY_STRIDE) {
-      samples.push({ column: columnAt(seed, wx, wz), wx, wz })
+      samples.push({ column: columnAt(wx, wz), wx, wz })
     }
   }
   return samples
 }
 
 /** The first column outside the river in each direction, walking from a river column. */
-const banksAround = (seed: number, { wx, wz }: Sample): ReadonlyArray<TerrainColumn> =>
+const banksAround = (columnAt: ColumnAt, { wx, wz }: Sample): ReadonlyArray<TerrainColumnForGeneration> =>
   STEPS.flatMap(([dx, dz]) => {
     for (let distance = 1; distance <= MAX_WALK; distance += 1) {
-      const column = columnAt(seed, wx + dx * distance, wz + dz * distance)
+      const column = columnAt(wx + dx * distance, wz + dz * distance)
       if (column.biome !== 'RIVER') {
         return [column]
       }
@@ -56,12 +82,13 @@ const banksAround = (seed: number, { wx, wz }: Sample): ReadonlyArray<TerrainCol
   })
 
 describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
-  const samples = survey(seed)
+  const columnAt = generatedColumns(seed)
+  const samples = survey(columnAt)
   const rivers = samples.filter(({ column }) => column.biome === 'RIVER')
 
   it.effect('slopes the land down to the river instead of leaving a cliff beside it', () =>
     Effect.sync(() => {
-      const dryBanks = rivers.flatMap((river) => banksAround(seed, river)).filter((bank) => !isWet(bank))
+      const dryBanks = rivers.flatMap((river) => banksAround(columnAt, river)).filter((bank) => !isWet(bank))
 
       expect(dryBanks.length).toBeGreaterThan(20)
       expect(dryBanks.some((bank) => bank.initialSurfaceY - RIVER_WATER_LEVEL > MAX_BANK_RISE)).toBe(true)
@@ -79,7 +106,7 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
         expect(column.waterLevel).toBe(RIVER_WATER_LEVEL)
         expect(column.surfaceY).toBeLessThan(RIVER_WATER_LEVEL)
       }
-      const openRivers = rivers.filter(({ column }) => Option.isNone(column.lakeBasinY))
+      const openRivers = rivers.filter(({ column }) => column.lakeBasinY === null)
       expect(openRivers.length).toBeGreaterThan(0)
       for (const { column } of openRivers) {
         expect(column.surfaceY).toBe(RIVER_BED_Y)
@@ -92,7 +119,7 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
       const farColumns = samples.filter(({ column, wx, wz }) => {
         const { continentalness, riverNoise } = climateAt(noiseSeed(seed), blockAxis(wx), blockAxis(wz))
         const outsideBank = Math.abs(riverNoise - 0.5) > 0.08 || continentalness > 0.75 || continentalness < -0.55
-        return outsideBank && Option.isNone(column.lakeBasinY)
+        return outsideBank && column.lakeBasinY === null
       })
 
       expect(farColumns.length).toBeGreaterThan(100)
@@ -107,7 +134,7 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
 
   it.effect('gives a basin above the water its own biome surface, not a lake bed', () =>
     Effect.sync(() => {
-      const dryBasins = samples.filter(({ column }) => Option.isSome(column.lakeBasinY) && !isWet(column))
+      const dryBasins = samples.filter(({ column }) => column.lakeBasinY !== null && !isWet(column))
 
       expect(dryBasins.length).toBeGreaterThan(50)
       for (const { column } of dryBasins) {
@@ -121,9 +148,10 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
     }),
   )
 
-  it.effect('resolves the same column for a public query and for chunk generation', () =>
+  it.effect('resolves a public query and a generated column alike when both start from the same height', () =>
     Effect.sync(() => {
-      for (const { column, wx, wz } of samples) {
+      for (const { wx, wz } of samples) {
+        const column = resolveTerrainColumn(noiseSeed(seed), wx, wz, DEFAULT_TERRAIN_LEVELS)
         const generated = Result.getOrThrow(resolveTerrainColumnForGeneration(
           noiseSeed(seed),
           blockAxis(wx),
@@ -144,10 +172,11 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
 describe('the catalog positions in the host world', () => {
   it.effect('covers most mountain columns with stone (K-01)', () =>
     Effect.sync(() => {
+      const columnAt = generatedColumns(HOST_SEED)
       const tops: Array<number> = []
       for (let dx = -32; dx <= 32; dx += 1) {
         for (let dz = -32; dz <= 32; dz += 1) {
-          const column = columnAt(HOST_SEED, CATALOG_MOUNTAIN.wx + dx, CATALOG_MOUNTAIN.wz + dz)
+          const column = columnAt(CATALOG_MOUNTAIN.wx + dx, CATALOG_MOUNTAIN.wz + dz)
           if (column.biome === 'MOUNTAINS' && !isWet(column)) {
             tops.push(column.surface.top)
           }
@@ -159,27 +188,39 @@ describe('the catalog positions in the host world', () => {
     }),
   )
 
+  it.effect('finds water in the same columns as the generated chunks', () =>
+    Effect.sync(() => {
+      const columnAt = generatedColumns(HOST_SEED)
+      let wetColumns = 0
+      for (const { blocks, cx, cz } of catalogRiverChunks()) {
+        for (let lx = 0; lx < CHUNK_SIZE_XZ; lx += 1) {
+          for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += 1) {
+            const wet = isWet(columnAt(cx * CHUNK_SIZE_XZ + lx, cz * CHUNK_SIZE_XZ + lz))
+            expect(topBlock(blocks, lx, lz).block === BLOCK.WATER).toBe(wet)
+            wetColumns += wet ? 1 : 0
+          }
+        }
+      }
+
+      expect(wetColumns).toBeGreaterThan(500)
+    }),
+  )
+
   it.effect('meets the river water with banks at most three blocks high in generated chunks (K-02)', () =>
     Effect.sync(() => {
       const rises: Array<number> = []
-      for (let cx = CATALOG_RIVER.cx - 1; cx <= CATALOG_RIVER.cx + 1; cx += 1) {
-        for (let cz = CATALOG_RIVER.cz - 1; cz <= CATALOG_RIVER.cz + 1; cz += 1) {
-          const { blocks } = generateChunkAt(noiseSeed(HOST_SEED), chunkAxis(cx), chunkAxis(cz), { decorate: false })
-          const isWater = (lx: number, lz: number): boolean => blocks[blockIndex(lx, RIVER_WATER_LEVEL, lz)] === BLOCK.WATER
-          for (let lx = 0; lx < CHUNK_SIZE_XZ; lx += 1) {
-            for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += 1) {
-              const besideWater = STEPS.some(([dx, dz]) => {
-                const nx = lx + dx
-                const nz = lz + dz
-                return nx >= 0 && nx < CHUNK_SIZE_XZ && nz >= 0 && nz < CHUNK_SIZE_XZ && isWater(nx, nz)
-              })
-              if (!isWater(lx, lz) && besideWater) {
-                let topY = 255
-                while (blocks[blockIndex(lx, topY, lz)] === BLOCK.AIR) {
-                  topY -= 1
-                }
-                rises.push(topY - RIVER_WATER_LEVEL)
-              }
+      for (const { blocks } of catalogRiverChunks()) {
+        const isWater = (lx: number, lz: number): boolean => blocks[blockIndex(lx, RIVER_WATER_LEVEL, lz)] === BLOCK.WATER
+        for (let lx = 0; lx < CHUNK_SIZE_XZ; lx += 1) {
+          for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += 1) {
+            const besideWater = STEPS.some(([dx, dz]) => {
+              const nx = lx + dx
+              const nz = lz + dz
+              return nx >= 0 && nx < CHUNK_SIZE_XZ && nz >= 0 && nz < CHUNK_SIZE_XZ && isWater(nx, nz)
+            })
+            const top = topBlock(blocks, lx, lz)
+            if (top.block !== BLOCK.WATER && besideWater) {
+              rises.push(top.y - RIVER_WATER_LEVEL)
             }
           }
         }
