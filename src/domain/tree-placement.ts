@@ -139,7 +139,7 @@ const JITTER_WINDOW_CENTERING_DIVISOR = 2
 export const TREE_CELL_JITTER_ORIGIN: number = Math.floor((TREE_GRID_SIZE - TREE_CELL_JITTER_SPAN) / JITTER_WINDOW_CENTERING_DIVISOR)
 
 /**
- * Radius of the square canopy `plantTree` writes, in columns.
+ * Radius of the widest crown layer `plantTree` writes, in columns.
  *
  * It lives here rather than next to `plantTree` because it is half of the
  * spacing inequality above: the placement grid and the crown size are one

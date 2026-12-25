@@ -412,7 +412,7 @@ flat-clamped は全て 0.00〜0.01%、海面下は 41.2〜42.9% だった。
 
 **状態**: `TREE_GRID_SIZE` を 4 → **8**、`TREE_CELL_JITTER_SPAN = 3` を新設、
 `BIOME_TREE_DENSITY` の FOREST 0.04 → **0.012** / TAIGA 0.03 → **0.009**。
-回帰テストは `test/tree-canopy.test.ts`（6 tests）。
+回帰テストは `test/tree-canopy.test.ts`（8 tests）。
 
 `domain/tree-placement.ts` のヘッダは、格子ジッター配置が
 「One tree per grid cell, jittered inside the cell, **bounds the minimum spacing by construction**」
@@ -429,8 +429,10 @@ flat-clamped は全て 0.00〜0.01%、海面下は 41.2〜42.9% だった。
 | 1 Y・1 チャンクの LEAVES 連結成分 | **78 ブロック** | **20 ブロック** |
 | 384×384 の本数 | 815 | 419 |
 
-**樹冠 1 個は 21 柱**（5×5 から四隅を除いた形）だが、幹が自分の樹冠の Y まで届いていて
+**樹冠のいちばん広い段は 21 柱**（5×5 から四隅を除いた形）だが、幹がその段を通っていて
 `plantTree` は AIR にしか葉を書かないので、**LEAVES としては 20** である。
+この表は樹冠が 1 段だった時の計測である。いまの樹冠は 4 段（DN-4「樹冠の形」）だが、
+いちばん広い段の大きさは同じなので、1 Y あたりの上限 20 も変わらない。
 before の 78 は 4 個ぶんが繋がっていた。
 しかもそれは**チャンク内**の計測なので境界をまたぐ塊を数え落としており、
 実際はそれより悪かった。
@@ -467,8 +469,8 @@ FOREST 0.04 と TAIGA 0.03 は**この上限を超えていた** —
 `TREE_CELL_JITTER_ORIGIN = 2 >= TREE_CROWN_RADIUS` だけ内側に寄っているので、
 **候補はチャンク境界から 2 ブロック以内に落ちない**。
 結果として「境界をまたぐ樹冠がクリップされる」問題（下の「プレビューが見せないもの」）は
-木については消えた。`test/tree-canopy.test.ts` が
-`leafBlocks === trees × 20` を主張してこれを固定している。
+木については消えた。`test/tree-canopy.test.ts` が、幹ごとの樹冠の全マスに
+葉か地形があり、樹冠の外に葉が無いことを主張してこれを固定している。
 `ChunkManager` が要るのは、これより大きい構造物が来たときである。
 
 ### F-3. カーバーのガードは常時働いている（良い知らせ）
