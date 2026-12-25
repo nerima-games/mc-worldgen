@@ -236,6 +236,16 @@ type TerrainSurfaceValues = Readonly<{
   readonly waterLevel: number | null
 }>
 
+type TerrainSurfaceQuery = Readonly<{
+  readonly seed: NoiseSeed
+  readonly wx: number
+  readonly wz: number
+  readonly levels: TerrainLevels
+  readonly biome: BiomeType
+  readonly climate: ClimateSample
+  readonly initialSurfaceY: number
+}>
+
 /** 0 where the climate forms a river, rising to 1 where its banks meet the surrounding terrain. */
 const riverBankDistance = ({ continentalness, riverNoise }: ClimateSample): number =>
   Math.min(
@@ -252,11 +262,12 @@ const riverBankDistance = ({ continentalness, riverNoise }: ClimateSample): numb
  * Lowers the terrain beside a river so its banks slope to the water.
  *
  * The result never drops below the first dry block above the river or below
- * sea level, so a bank cannot flood.
+ * sea level, so a bank cannot flood. The river's own columns keep their height
+ * here, because the river bed is cut from it.
  */
-const riverBankSurfaceY = (climate: ClimateSample, initialSurfaceY: number, levels: TerrainLevels): number => {
+const riverBankSurfaceY = ({ biome, climate, initialSurfaceY, levels }: TerrainSurfaceQuery): number => {
   const waterlineY = Math.max(RIVER_WATER_LEVEL + RIVER_BANK_FREEBOARD, levels.seaLevel)
-  if (initialSurfaceY <= waterlineY) {
+  if (biome === 'RIVER' || initialSurfaceY <= waterlineY) {
     return initialSurfaceY
   }
   const distance = riverBankDistance(climate)
@@ -264,19 +275,9 @@ const riverBankSurfaceY = (climate: ClimateSample, initialSurfaceY: number, leve
 }
 
 /** The one resolver behind both public column queries and chunk generation. */
-const resolveTerrainSurfaceValues = (
-  query: Readonly<{
-    readonly seed: NoiseSeed
-    readonly wx: number
-    readonly wz: number
-    readonly levels: TerrainLevels
-    readonly biome: BiomeType
-    readonly climate: ClimateSample
-    readonly initialSurfaceY: number
-  }>,
-): TerrainSurfaceValues => {
-  const { seed, wx, wz, levels, biome, climate, initialSurfaceY } = query
-  const groundY = riverBankSurfaceY(climate, initialSurfaceY, levels)
+const resolveTerrainSurfaceValues = (query: TerrainSurfaceQuery): TerrainSurfaceValues => {
+  const { seed, wx, wz, levels, biome } = query
+  const groundY = riverBankSurfaceY(query)
   const lakeNoiseValue = lakeNoiseAt(seed, wx, wz)
   const lakeBasinY = computeLakeBasinY(biome, lakeNoiseValue, groundY, levels)
   const surfaceY = resolveSurfaceYFromBasin(biome, groundY, lakeBasinY)

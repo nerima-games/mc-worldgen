@@ -19,6 +19,8 @@ const SURVEY_HALF_SPAN = 1536
 const SURVEY_STRIDE = 128
 const MAX_WALK = 80
 const MAX_BANK_RISE = 3
+/** Where the bed of a river without a lake basin sits, as it did before the banks were sloped. */
+const RIVER_BED_Y = 60
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
 /** Where the browser catalog looks at a mountain (K-01) and a river (K-02) in the host's world. */
 const CATALOG_MOUNTAIN = { wx: 340, wz: 468 }
@@ -76,6 +78,11 @@ describe.each(SEEDS)('river banks and dry basins, seed %i', (seed) => {
       for (const { column } of rivers) {
         expect(column.waterLevel).toBe(RIVER_WATER_LEVEL)
         expect(column.surfaceY).toBeLessThan(RIVER_WATER_LEVEL)
+      }
+      const openRivers = rivers.filter(({ column }) => Option.isNone(column.lakeBasinY))
+      expect(openRivers.length).toBeGreaterThan(0)
+      for (const { column } of openRivers) {
+        expect(column.surfaceY).toBe(RIVER_BED_Y)
       }
     }),
   )
