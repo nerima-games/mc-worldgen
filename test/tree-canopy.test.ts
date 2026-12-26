@@ -244,12 +244,12 @@ describe('the canopy in generated block data', () => {
         { origin: { cx: -2, cz: -30 }, log: 133, leaves: 134 },
         { origin: { cx: -30, cz: -30 }, log: 135, leaves: 136 },
       ] as const
-      for (const { origin, log, leaves } of cases) {
+      for (const { origin, log, leaves: treeLeaves } of cases) {
         const first = stitch(20260728, 3, origin)
         const repeated = stitch(20260728, 3, origin)
         expect(repeated.blocks).toStrictEqual(first.blocks)
         expect(countBlock(first, log), `log ${String(log)}`).toBeGreaterThan(0)
-        expect(countBlock(first, leaves), `leaves ${String(leaves)}`).toBeGreaterThan(0)
+        expect(countBlock(first, treeLeaves), `leaves ${String(treeLeaves)}`).toBeGreaterThan(0)
         for (let x = 0; x < first.width; x += 1) {
           for (let z = 0; z < first.width; z += 1) {
             for (let y = 0; y < CHUNK_HEIGHT; y += 1) {
