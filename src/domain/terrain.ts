@@ -59,7 +59,6 @@ import {
 } from './constants.js'
 import { BLOCK, type BiomeType, type KernelBiomeType } from './biome.js'
 import { BlockAxis, type ChunkAxis, type ChunkCoord } from '@nerima-games/mc-kernel/domain/coordinates'
-import { blockIdOf } from '@nerima-games/mc-kernel/domain/block-registry'
 import {
   CONTINENTALNESS_CONTRAST,
   MAX_SURFACE_Y,
@@ -116,6 +115,7 @@ import type { InvalidNaturalStructureCoordinate } from './natural-structure-plan
 import type { NoiseSeed } from '@nerima-games/mc-noise'
 import type { UnsupportedBiomeCategory } from './biome-classifier.js'
 import { blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
+import { blockIdOf } from '@nerima-games/mc-kernel/domain/block-registry'
 import { carveRavines } from './ravine.js'
 import { createTerrainDensityGrid } from './density-grid.js'
 import { placeGravelBlobs } from './gravel.js'
