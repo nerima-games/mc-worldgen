@@ -20,6 +20,10 @@ import {
   detectNetherPortal as DOMAIN_DETECT_NETHER_PORTAL,
   generatePortalLayout as DOMAIN_GENERATE_PORTAL_LAYOUT,
 } from '../src/domain/portal-frame'
+import {
+  ravineDepthAt as DOMAIN_RAVINE_DEPTH_AT,
+  ravineDistanceAt as DOMAIN_RAVINE_DISTANCE_AT,
+} from '../src/domain/ravine'
 import { resolveNetherTravel as DOMAIN_RESOLVE_NETHER_TRAVEL } from '../src/domain/nether-travel'
 import {
   BlockId,
@@ -33,6 +37,7 @@ import {
   validatedBlockPosition,
   validatedChunkCoord,
 } from './fixtures/validated-inputs'
+import { GOLDEN_SEED } from '../scripts/golden-fixture'
 import type { SubscriberId } from '../src/testing'
 
 const TEST_PLAYER_X = 0
@@ -289,6 +294,37 @@ describe('public API surface', () => {
     )
     expectNaturalStructureChunk(Result.getOrThrow(worldgen.generateNetherChunk(TEST_GENERATION_SEED, coord)), coord)
     expectNaturalStructureChunk(Result.getOrThrow(worldgen.generateEndChunk(TEST_GENERATION_SEED, coord)), coord)
+  })
+
+  it('publishes a ravine query that matches the ground generateChunk removes', () => {
+    expect(worldgen.ravineDepthAt).toBe(DOMAIN_RAVINE_DEPTH_AT)
+    expect(worldgen.ravineDistanceAt).toBe(DOMAIN_RAVINE_DISTANCE_AT)
+
+    const coord = validatedChunkCoord(21, 10)
+    const chunk = Result.getOrThrow(worldgen.generateChunk(GOLDEN_SEED, coord, { decorate: false }))
+    const mismatches: Array<string> = []
+    const columns = { cut: 0, kept: 0 }
+
+    for (let lx = 0; lx < worldgen.CHUNK_SIZE_XZ; lx += 1) {
+      for (let lz = 0; lz < worldgen.CHUNK_SIZE_XZ; lz += 1) {
+        const x = coord.cx * worldgen.CHUNK_SIZE_XZ + lx
+        const z = coord.cz * worldgen.CHUNK_SIZE_XZ + lz
+        const { surfaceY, waterLevel } = worldgen.terrainColumnAt(GOLDEN_SEED, blockAxis(x), blockAxis(z))
+        if (waterLevel !== null) {
+          continue
+        }
+        const cut = worldgen.ravineDepthAt(worldgen.ravineDistanceAt(GOLDEN_SEED, x, z)) > 0
+        const empty = chunk.blocks[worldgen.blockIndex(localAxis(lx), surfaceY, localAxis(lz))] === worldgen.BLOCK.AIR
+        columns[cut ? 'cut' : 'kept'] += 1
+        if (cut !== empty) {
+          mismatches.push(`(${String(x)}, ${String(z)}) cut=${String(cut)} empty=${String(empty)}`)
+        }
+      }
+    }
+
+    expect(mismatches).toStrictEqual([])
+    expect(columns.cut).toBeGreaterThan(0)
+    expect(columns.kept).toBeGreaterThan(0)
   })
 
   it('publishes End feature planning and gateway value APIs from the package root', () => {
