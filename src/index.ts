@@ -176,6 +176,7 @@ export * from './domain/nether-travel.js'
 export * from './domain/portal-frame.js'
 export * from './domain/portal-registry.js'
 export * from './domain/portal-registry-format.js'
+export { ravineDepthAt, ravineDistanceAt } from './domain/ravine.js'
 export {
   STRONGHOLD_FLOOR_Y,
   STRONGHOLD_REGION_SIZE,

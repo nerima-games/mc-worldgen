@@ -11,20 +11,13 @@
  * a ravine is a canyon rather than a cave.
  *
  * ---------------------------------------------------------------------------
- * NOT IN `../index.ts`, AND THAT IS THE POINT
+ * WHAT `../index.ts` EXPORTS FROM HERE
  * ---------------------------------------------------------------------------
  *
- * `./ore.ts`, `./vegetation.ts` and `./structure-siting.ts` are not re-exported
- * from the barrel and neither is this file. `api-lock.md`'s four-week clock is
- * plan.md §6 Step 3's publish gate and this repository's critical path; a new
- * export restarts it. A ravine carver has exactly one caller — `./terrain.ts`'s
- * `generateChunk` — so it needs no public surface at all, and `pnpm api:check`
- * reports the same 156 entries after this file as before it.
- *
- * The same reasoning is why `RavineOptions` lives here rather than as a field on
- * `GenerateOptions`: that type IS in `api-lock.md`. The test affordances below
- * are reached by importing this module directly, exactly as `test/ore.test.ts`
- * imports `./ore.ts`.
+ * Only `ravineDistanceAt` and `ravineDepthAt`, which together answer where the
+ * band cuts a column. The carve itself, its water guard and `RavineOptions`
+ * have one caller, `./terrain.ts`'s `generateChunk`, and stay internal: tests
+ * reach them by importing this module directly.
  *
  * ---------------------------------------------------------------------------
  * THE GUARD, WHICH IS WHY THIS FILE MATTERS MORE THAN ITS SIZE SUGGESTS
