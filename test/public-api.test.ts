@@ -300,7 +300,7 @@ describe('public API surface', () => {
     expect(worldgen.ravineDepthAt).toBe(DOMAIN_RAVINE_DEPTH_AT)
     expect(worldgen.ravineDistanceAt).toBe(DOMAIN_RAVINE_DISTANCE_AT)
 
-    const coord = validatedChunkCoord(21, 12)
+    const coord = validatedChunkCoord(21, 10)
     const chunk = Result.getOrThrow(worldgen.generateChunk(GOLDEN_SEED, coord, { decorate: false }))
     const mismatches: Array<string> = []
     const columns = { cut: 0, kept: 0 }
