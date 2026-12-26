@@ -58,8 +58,8 @@ import {
   blockIndex,
 } from './constants.js'
 import { BLOCK, type BiomeType, type KernelBiomeType } from './biome.js'
-import { blockIdOf } from '@nerima-games/mc-kernel/domain/block-registry'
 import { BlockAxis, type ChunkAxis, type ChunkCoord } from '@nerima-games/mc-kernel/domain/coordinates'
+import { blockIdOf } from '@nerima-games/mc-kernel/domain/block-registry'
 import {
   CONTINENTALNESS_CONTRAST,
   MAX_SURFACE_Y,
