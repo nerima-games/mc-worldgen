@@ -63,6 +63,26 @@ const shouldPlaceTreeSuccessfully = (input: Parameters<typeof shouldPlaceTree>[0
 }
 
 describe('classifyBiome', () => {
+  it.effect('selects the requested tree species in taiga, jungle, and savanna variants', () =>
+    Effect.sync(() => {
+      const groups = {
+        spruce: ['TAIGA', 'taiga', 'snowy_taiga', 'old_growth_pine_taiga', 'old_growth_spruce_taiga'],
+        jungle: ['JUNGLE', 'jungle', 'sparse_jungle', 'bamboo_jungle'],
+        acacia: ['SAVANNA', 'savanna', 'savanna_plateau', 'windswept_savanna'],
+      } as const
+      for (const [species, biomes] of Object.entries(groups)) {
+        for (const biome of biomes) {
+          const result = treeConfigurationForBiome(biome)
+          expect(result._tag, biome).toBe('Success')
+          if (result._tag === 'Success') {
+            expect(result.success.species, biome).toBe(species)
+            expect(result.success.density, biome).toBeGreaterThan(0)
+          }
+        }
+      }
+    }),
+  )
+
   it.effect('is total: every climate in the unit square maps to a biome', () =>
     Effect.sync(() => {
       const roster = new Set<string>(BIOMES)
