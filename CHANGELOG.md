@@ -1,5 +1,11 @@
 # @nerima-games/mc-worldgen
 
+## 0.16.0
+
+### Minor Changes
+
+- Export `ravineDistanceAt` and `ravineDepthAt` from the package root. `ravineDepthAt(ravineDistanceAt(seed, x, z))` is the number of blocks a ravine cuts down from the `surfaceY` of `terrainColumnAt`, or 0 where no ravine reaches the column. `generateChunk` still skips the cut in `OCEAN` columns and under water, ice, and aquatic plants. Generated terrain does not change.
+
 ## 0.15.0
 
 ### Minor Changes
