@@ -1,5 +1,11 @@
 # @nerima-games/mc-worldgen
 
+## 0.17.0
+
+### Minor Changes
+
+- Generate spruce, jungle, and acacia trees in their respective biomes.
+
 ## 0.16.0
 
 ### Minor Changes
