@@ -63,7 +63,8 @@
  * The final two entries exercise the water-floor guard and ravine features.
  */
 import { createHash } from 'node:crypto'
-import { Result } from 'effect'
+import { Option, Result } from 'effect'
+import { blockIdOf } from '@nerima-games/mc-kernel/domain/block-registry'
 import { NoiseSeed, type NoiseSeed as NoiseSeedValue } from '@nerima-games/mc-noise'
 import path from 'node:path'
 import { KERNEL_BIOMES, BLOCK, type ChunkBiomeType } from '../src/domain/biome'
@@ -143,8 +144,15 @@ export const GOLDEN_SPECS: ReadonlyArray<GoldenSpec> = [
  * rather than dropping it, and `test/chunk-golden.test.ts` I-1 fails on it
  * separately, so the failure mode is a loud diff rather than a silent one.
  */
+export const NEW_TREE_BLOCK_NAMES = [
+  'spruce_log', 'spruce_leaves', 'jungle_log', 'jungle_leaves', 'acacia_log', 'acacia_leaves',
+] as const
+export const NEW_TREE_IDS: ReadonlyArray<number> = NEW_TREE_BLOCK_NAMES.map((name) => Option.getOrThrow(blockIdOf(name)))
+export const TREE_LOG_IDS: ReadonlySet<number> = new Set([BLOCK.LOG, ...NEW_TREE_BLOCK_NAMES.filter((name) => name.endsWith('_log')).map((name) => Option.getOrThrow(blockIdOf(name)))])
+
 export const BLOCK_NAMES: ReadonlyArray<readonly [string, number]> = [
   ...Object.entries(BLOCK),
+  ...NEW_TREE_BLOCK_NAMES.map((name) => [name.toUpperCase(), Option.getOrThrow(blockIdOf(name))] as const),
   ...Object.entries(ORE_BLOCK).map(([name, id]) => [`${name}_ORE`, id] as const),
   ...Object.entries(DEEPSLATE_ORE_BLOCK).map(([name, id]) => [`DEEPSLATE_${name}_ORE`, id] as const),
   ...Object.entries(PLANT),
