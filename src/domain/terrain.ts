@@ -91,6 +91,7 @@ import type { OverworldTerrainResultSampler, OverworldTerrainSample } from './st
 import {
   TREE_CROWN_RADIUS,
   type TreeBiomeConfiguration,
+  type TreeSpecies,
   cellOf,
   shouldPlaceTreeWithKnownConfiguration,
   treeCellCandidate,
@@ -112,6 +113,7 @@ import {
 import { fillWaterAtLevel, shouldFreezeWaterSurface } from './lake-generator.js'
 import type { InvalidNaturalStructureCoordinate } from './natural-structure-plan-builder.js'
 import type { NoiseSeed } from '@nerima-games/mc-noise'
+import { blockIdOf } from '@nerima-games/mc-kernel/domain/block-registry'
 import type { UnsupportedBiomeCategory } from './biome-classifier.js'
 import { blockAxisFromKnownSafeInteger } from './coordinate-compatibility.js'
 import { carveRavines } from './ravine.js'
@@ -224,11 +226,18 @@ const fillColumn = (blocks: Uint16Array, column: ColumnFill, initialSurfaceY: nu
   return { surfaceY, waterLevel }
 }
 
-const plantTrunk = (blocks: Uint16Array, lx: number, lz: number, surfaceY: number, trunkHeight: number): void => {
+const TREE_BLOCKS: Readonly<Record<TreeSpecies, { readonly log: number, readonly leaves: number }>> = {
+  oak: { log: BLOCK.LOG, leaves: BLOCK.LEAVES },
+  spruce: { log: Option.getOrThrow(blockIdOf('spruce_log')), leaves: Option.getOrThrow(blockIdOf('spruce_leaves')) },
+  jungle: { log: Option.getOrThrow(blockIdOf('jungle_log')), leaves: Option.getOrThrow(blockIdOf('jungle_leaves')) },
+  acacia: { log: Option.getOrThrow(blockIdOf('acacia_log')), leaves: Option.getOrThrow(blockIdOf('acacia_leaves')) },
+}
+
+const plantTrunk = (blocks: Uint16Array, lx: number, lz: number, surfaceY: number, trunkHeight: number, log: number): void => {
   for (let offset = ONE_BLOCK_ABOVE; offset <= trunkHeight; offset += AXIS_STEP) {
     const y = surfaceY + offset
     // The density profile caps the exposed surface at MAX_SURFACE_Y (210), leaving room for the trunk and crown below CHUNK_HEIGHT (256).
-    blocks[blockIndex(lx, y, lz)] = BLOCK.LOG
+    blocks[blockIndex(lx, y, lz)] = log
   }
 }
 
@@ -287,30 +296,31 @@ const LOWEST_CROWN_OFFSET = 2
  * `Uint16Array` semantics either no-op or, for a negative index, wrap
  * unpredictably) — worse than letting the grid's own test catch it.
  */
-const plantCanopyCell = (blocks: Uint16Array, x: number, z: number, crownY: number): void => {
+const plantCanopyCell = (blocks: Uint16Array, x: number, z: number, crownY: number, leaves: number): void => {
   const index = blockIndex(x, crownY, z)
   if (readBlock(blocks, index) === BLOCK.AIR) {
-    blocks[index] = BLOCK.LEAVES
+    blocks[index] = leaves
   }
 }
 
 // Canopy, clipped to the chunk. Crossing a chunk border correctly needs the neighbour's buffer, which is the chunk manager's job — see docs/porting.md.
-const plantCrownLayer = (blocks: Uint16Array, lx: number, lz: number, y: number, { hasCorners, radius }: CrownLayer): void => {
+const plantCrownLayer = (blocks: Uint16Array, lx: number, lz: number, y: number, { hasCorners, radius }: CrownLayer, leaves: number): void => {
   for (let dx = -radius; dx <= radius; dx += AXIS_STEP) {
     for (let dz = -radius; dz <= radius; dz += AXIS_STEP) {
       const isCorner = Math.abs(dx) === radius && Math.abs(dz) === radius
       if (hasCorners || !isCorner) {
-        plantCanopyCell(blocks, lx + dx, lz + dz, y)
+        plantCanopyCell(blocks, lx + dx, lz + dz, y, leaves)
       }
     }
   }
 }
 
-const plantTree = (blocks: Uint16Array, lx: number, lz: number, surfaceY: number, trunkHeight: number): void => {
-  plantTrunk(blocks, lx, lz, surfaceY, trunkHeight)
+const plantTree = (blocks: Uint16Array, lx: number, lz: number, surfaceY: number, trunkHeight: number, species: TreeSpecies): void => {
+  const { log, leaves } = TREE_BLOCKS[species]
+  plantTrunk(blocks, lx, lz, surfaceY, trunkHeight, log)
   for (const layer of CROWN_LAYERS) {
     const offset = Math.max(trunkHeight + layer.above, LOWEST_CROWN_OFFSET)
-    plantCrownLayer(blocks, lx, lz, surfaceY + offset, layer)
+    plantCrownLayer(blocks, lx, lz, surfaceY + offset, layer, leaves)
   }
 }
 
@@ -610,7 +620,7 @@ const plantTreeForColumn = (
     )
   ) {
     const trunkHeight = treeTrunkHeightForConfiguration(configuration, candidate.cellRng)
-    plantTree(context.blocks, lx, lz, surfaceY, trunkHeight)
+    plantTree(context.blocks, lx, lz, surfaceY, trunkHeight, configuration.species)
   }
 }
 

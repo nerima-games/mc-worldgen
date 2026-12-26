@@ -17,7 +17,7 @@
  * forest density they cluster hard enough that neighbouring canopies merge into
  * a continuous surface the player can walk on.
  *
- * Oak-compatible biomes use an explicit shape, density, and trunk-height
+ * Tree-compatible biomes use an explicit shape, density, and trunk-height
  * profile. Biomes whose vanilla species is not registered have no tree profile;
  * they do not silently receive oak as a substitute. A missing biome profile is
  * a typed failure.
@@ -163,15 +163,12 @@ const MIN_SPACING_ADJACENT_WINDOW_OFFSET = 1
 
 export const TREE_MIN_SPACING: number = TREE_GRID_SIZE - TREE_CELL_JITTER_SPAN + MIN_SPACING_ADJACENT_WINDOW_OFFSET
 
-/** Oak is the only registered log/leaf pair in the pinned kernel registry. */
-export const AVAILABLE_TREE_SPECIES = ['oak'] as const
+export const AVAILABLE_TREE_SPECIES = ['oak', 'spruce', 'jungle', 'acacia'] as const
+export type TreeSpecies = typeof AVAILABLE_TREE_SPECIES[number]
 
 /** These vanilla species have no registered log and leaf blocks in the pinned kernel registry. */
 export const UNAVAILABLE_TREE_SPECIES = [
   'birch',
-  'spruce',
-  'jungle',
-  'acacia',
   'dark_oak',
   'mangrove',
   'cherry',
@@ -184,7 +181,7 @@ export const UNAVAILABLE_TREE_SPECIES = [
 
 export const KERNEL_BIOME_TREE_DENSITY: Readonly<Record<KernelBiomeType, number>> = {
   badlands: 0,
-  bamboo_jungle: 0,
+  bamboo_jungle: 0.012,
   basalt_deltas: 0,
   beach: 0,
   birch_forest: 0,
@@ -212,7 +209,7 @@ export const KERNEL_BIOME_TREE_DENSITY: Readonly<Record<KernelBiomeType, number>
   grove: 0,
   ice_spikes: 0,
   jagged_peaks: 0,
-  jungle: 0,
+  jungle: 0.012,
   lukewarm_ocean: 0,
   lush_caves: 0,
   mangrove_swamp: 0,
@@ -221,18 +218,18 @@ export const KERNEL_BIOME_TREE_DENSITY: Readonly<Record<KernelBiomeType, number>
   nether_wastes: 0,
   ocean: 0,
   old_growth_birch_forest: 0,
-  old_growth_pine_taiga: 0,
-  old_growth_spruce_taiga: 0,
+  old_growth_pine_taiga: 0.012,
+  old_growth_spruce_taiga: 0.012,
   pale_garden: 0,
   plains: 0.006,
   river: 0,
-  savanna: 0,
-  savanna_plateau: 0,
+  savanna: 0.006,
+  savanna_plateau: 0.006,
   small_end_islands: 0,
   snowy_beach: 0,
   snowy_plains: 0,
   snowy_slopes: 0,
-  snowy_taiga: 0,
+  snowy_taiga: 0.012,
   soul_sand_valley: 0,
   sparse_jungle: 0.004,
   stony_peaks: 0,
@@ -240,7 +237,7 @@ export const KERNEL_BIOME_TREE_DENSITY: Readonly<Record<KernelBiomeType, number>
   sulfur_caves: 0,
   sunflower_plains: 0.006,
   swamp: 0.006,
-  taiga: 0,
+  taiga: 0.012,
   the_end: 0,
   the_void: 0,
   warm_ocean: 0,
@@ -248,7 +245,7 @@ export const KERNEL_BIOME_TREE_DENSITY: Readonly<Record<KernelBiomeType, number>
   windswept_forest: 0.006,
   windswept_gravelly_hills: 0.003,
   windswept_hills: 0.004,
-  windswept_savanna: 0,
+  windswept_savanna: 0.006,
   wooded_badlands: 0.003,
 }
 
@@ -266,7 +263,7 @@ const treeTrunkHeightFromNumber = Brand.nominal<TreeTrunkHeight>()
 const treeCellRandomFromNumber = Brand.nominal<TreeCellRandom>()
 
 export type TreeBiomeConfiguration = Readonly<{
-  readonly species: 'oak' | null
+  readonly species: TreeSpecies | null
   readonly shape: TreeBiomeShape
   readonly density: TreeDensity
   readonly trunkHeightMin: TreeTrunkHeight
@@ -281,7 +278,8 @@ const noTreeConfiguration: TreeBiomeConfiguration = {
   trunkHeightMin: treeTrunkHeightFromNumber(NO_TREE_TRUNK_HEIGHT),
 }
 
-const oakConfiguration = (
+const treeConfiguration = (
+  species: TreeSpecies,
   shape: Exclude<TreeBiomeShape, 'none'>,
   density: number,
   trunkHeightMin: number,
@@ -289,37 +287,42 @@ const oakConfiguration = (
 ): TreeBiomeConfiguration => ({
   density: treeDensityFromNumber(density),
   shape,
-  species: 'oak',
+  species,
   trunkHeightMax: treeTrunkHeightFromNumber(trunkHeightMax),
   trunkHeightMin: treeTrunkHeightFromNumber(trunkHeightMin),
 })
 
 const denseOak = (density: number): TreeBiomeConfiguration =>
-  oakConfiguration('dense', density, DENSE_OAK_TRUNK_HEIGHT_MIN, DENSE_OAK_TRUNK_HEIGHT_MAX)
+  treeConfiguration('oak', 'dense', density, DENSE_OAK_TRUNK_HEIGHT_MIN, DENSE_OAK_TRUNK_HEIGHT_MAX)
 const sparseOak = (density: number): TreeBiomeConfiguration =>
-  oakConfiguration('sparse', density, SPARSE_OAK_TRUNK_HEIGHT_MIN, SPARSE_OAK_TRUNK_HEIGHT_MAX)
+  treeConfiguration('oak', 'sparse', density, SPARSE_OAK_TRUNK_HEIGHT_MIN, SPARSE_OAK_TRUNK_HEIGHT_MAX)
 const lowOak = (density: number): TreeBiomeConfiguration =>
-  oakConfiguration('low', density, LOW_OAK_TRUNK_HEIGHT_MIN, LOW_OAK_TRUNK_HEIGHT_MAX)
+  treeConfiguration('oak', 'low', density, LOW_OAK_TRUNK_HEIGHT_MIN, LOW_OAK_TRUNK_HEIGHT_MAX)
+
+const denseTree = (species: TreeSpecies, density: number): TreeBiomeConfiguration =>
+  treeConfiguration(species, 'dense', density, DENSE_OAK_TRUNK_HEIGHT_MIN, DENSE_OAK_TRUNK_HEIGHT_MAX)
+const sparseTree = (species: TreeSpecies, density: number): TreeBiomeConfiguration =>
+  treeConfiguration(species, 'sparse', density, SPARSE_OAK_TRUNK_HEIGHT_MIN, SPARSE_OAK_TRUNK_HEIGHT_MAX)
 
 const LEGACY_TREE_CONFIGURATIONS: Readonly<Record<BiomeType, TreeBiomeConfiguration>> = {
   BEACH: noTreeConfiguration,
   DESERT: noTreeConfiguration,
   FLOWER_FOREST: denseOak(BIOME_TREE_DENSITY.FLOWER_FOREST),
   FOREST: denseOak(BIOME_TREE_DENSITY.FOREST),
-  JUNGLE: noTreeConfiguration,
+  JUNGLE: denseTree('jungle', BIOME_TREE_DENSITY.JUNGLE),
   MOUNTAINS: lowOak(BIOME_TREE_DENSITY.MOUNTAINS),
   OCEAN: noTreeConfiguration,
   PLAINS: sparseOak(BIOME_TREE_DENSITY.PLAINS),
   RIVER: noTreeConfiguration,
-  SAVANNA: noTreeConfiguration,
+  SAVANNA: sparseTree('acacia', BIOME_TREE_DENSITY.SAVANNA),
   SNOW: noTreeConfiguration,
   SWAMP: sparseOak(BIOME_TREE_DENSITY.SWAMP),
-  TAIGA: noTreeConfiguration,
+  TAIGA: denseTree('spruce', BIOME_TREE_DENSITY.TAIGA),
 }
 
 const KERNEL_TREE_CONFIGURATIONS: Readonly<Record<KernelBiomeType, TreeBiomeConfiguration>> = {
   badlands: noTreeConfiguration,
-  bamboo_jungle: noTreeConfiguration,
+  bamboo_jungle: denseTree('jungle', KERNEL_BIOME_TREE_DENSITY.bamboo_jungle),
   basalt_deltas: noTreeConfiguration,
   beach: noTreeConfiguration,
   birch_forest: noTreeConfiguration,
@@ -347,7 +350,7 @@ const KERNEL_TREE_CONFIGURATIONS: Readonly<Record<KernelBiomeType, TreeBiomeConf
   grove: noTreeConfiguration,
   ice_spikes: noTreeConfiguration,
   jagged_peaks: noTreeConfiguration,
-  jungle: noTreeConfiguration,
+  jungle: denseTree('jungle', KERNEL_BIOME_TREE_DENSITY.jungle),
   lukewarm_ocean: noTreeConfiguration,
   lush_caves: noTreeConfiguration,
   mangrove_swamp: noTreeConfiguration,
@@ -356,26 +359,26 @@ const KERNEL_TREE_CONFIGURATIONS: Readonly<Record<KernelBiomeType, TreeBiomeConf
   nether_wastes: noTreeConfiguration,
   ocean: noTreeConfiguration,
   old_growth_birch_forest: noTreeConfiguration,
-  old_growth_pine_taiga: noTreeConfiguration,
-  old_growth_spruce_taiga: noTreeConfiguration,
+  old_growth_pine_taiga: denseTree('spruce', KERNEL_BIOME_TREE_DENSITY.old_growth_pine_taiga),
+  old_growth_spruce_taiga: denseTree('spruce', KERNEL_BIOME_TREE_DENSITY.old_growth_spruce_taiga),
   pale_garden: noTreeConfiguration,
   plains: sparseOak(KERNEL_BIOME_TREE_DENSITY.plains),
   river: noTreeConfiguration,
-  savanna: noTreeConfiguration,
-  savanna_plateau: noTreeConfiguration,
+  savanna: sparseTree('acacia', KERNEL_BIOME_TREE_DENSITY.savanna),
+  savanna_plateau: sparseTree('acacia', KERNEL_BIOME_TREE_DENSITY.savanna_plateau),
   small_end_islands: noTreeConfiguration,
   snowy_beach: noTreeConfiguration,
   snowy_plains: noTreeConfiguration,
   snowy_slopes: noTreeConfiguration,
-  snowy_taiga: noTreeConfiguration,
+  snowy_taiga: denseTree('spruce', KERNEL_BIOME_TREE_DENSITY.snowy_taiga),
   soul_sand_valley: noTreeConfiguration,
-  sparse_jungle: sparseOak(KERNEL_BIOME_TREE_DENSITY.sparse_jungle),
+  sparse_jungle: sparseTree('jungle', KERNEL_BIOME_TREE_DENSITY.sparse_jungle),
   stony_peaks: noTreeConfiguration,
   stony_shore: noTreeConfiguration,
   sulfur_caves: noTreeConfiguration,
   sunflower_plains: sparseOak(KERNEL_BIOME_TREE_DENSITY.sunflower_plains),
   swamp: sparseOak(KERNEL_BIOME_TREE_DENSITY.swamp),
-  taiga: noTreeConfiguration,
+  taiga: denseTree('spruce', KERNEL_BIOME_TREE_DENSITY.taiga),
   the_end: noTreeConfiguration,
   the_void: noTreeConfiguration,
   warm_ocean: noTreeConfiguration,
@@ -383,11 +386,10 @@ const KERNEL_TREE_CONFIGURATIONS: Readonly<Record<KernelBiomeType, TreeBiomeConf
   windswept_forest: sparseOak(KERNEL_BIOME_TREE_DENSITY.windswept_forest),
   windswept_gravelly_hills: lowOak(KERNEL_BIOME_TREE_DENSITY.windswept_gravelly_hills),
   windswept_hills: lowOak(KERNEL_BIOME_TREE_DENSITY.windswept_hills),
-  windswept_savanna: noTreeConfiguration,
+  windswept_savanna: sparseTree('acacia', KERNEL_BIOME_TREE_DENSITY.windswept_savanna),
   wooded_badlands: lowOak(KERNEL_BIOME_TREE_DENSITY.wooded_badlands),
 }
 
-/** All accepted biome IDs have an explicit oak or no-tree configuration. */
 const TREE_CONFIG_BY_KNOWN_BIOME: Readonly<Record<BiomeType | KernelBiomeType, TreeBiomeConfiguration>> = {
   ...LEGACY_TREE_CONFIGURATIONS,
   ...KERNEL_TREE_CONFIGURATIONS,
