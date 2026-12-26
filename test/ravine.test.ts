@@ -57,7 +57,7 @@ import {
 } from '../src/domain/ravine'
 import { generateChunkAt, surfaceHeightAt } from './helpers/unwrapped-worldgen'
 import { PLANT, PLANT_IDS } from '../src/domain/vegetation'
-import { GOLDEN_SEED, GOLDEN_SPECS } from '../scripts/golden-fixture'
+import { GOLDEN_SEED, GOLDEN_SPECS, TREE_LOG_IDS } from '../scripts/golden-fixture'
 import { blockAxis, chunkAxis, noiseSeed } from './fixtures/validated-inputs'
 
 /** The dedicated golden sample on the ravine band. */
@@ -586,7 +586,7 @@ describe('the pass order', () => {
             for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += 1) {
               columns += 1
               for (let y = 1; y < CHUNK_HEIGHT; y += 1) {
-                if (readBlock(chunk.blocks, blockIndex(lx, y, lz)) !== BLOCK.LOG) {
+                if (!TREE_LOG_IDS.has(readBlock(chunk.blocks, blockIndex(lx, y, lz)))) {
                   continue
                 }
                 logs += 1
@@ -600,8 +600,6 @@ describe('the pass order', () => {
       }
 
       expect(columns).toBe(49 * CHUNK_SIZE_XZ * CHUNK_SIZE_XZ)
-      // Sparse-jungle oak trees leave this window a real sample, even though
-      // unavailable savanna and jungle species do not.
       expect(logs, 'no supported trees in the window, so this asserts nothing').toBeGreaterThan(0)
       expect(floatingLogs / logs, 'floating trunks have stopped being a rounding error').toBeLessThan(0.08)
       // And the artefact is REAL rather than hypothetical, which is why it is

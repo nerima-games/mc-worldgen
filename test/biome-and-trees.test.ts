@@ -20,23 +20,35 @@ import {
   treeTrunkHeightForConfiguration,
 } from '../src/domain/tree-placement'
 
-const EXPECTED_OAK_SHAPE_BY_BIOME: Readonly<Record<string, 'dense' | 'sparse' | 'low'>> = {
+const EXPECTED_TREE_SHAPE_BY_BIOME: Readonly<Record<string, 'dense' | 'sparse' | 'low'>> = {
   FLOWER_FOREST: 'dense',
   FOREST: 'dense',
+  JUNGLE: 'dense',
   MOUNTAINS: 'low',
   PLAINS: 'sparse',
+  SAVANNA: 'sparse',
   SWAMP: 'sparse',
+  TAIGA: 'dense',
+  bamboo_jungle: 'dense',
   dappled_forest: 'dense',
   flower_forest: 'dense',
   forest: 'dense',
+  jungle: 'dense',
   meadow: 'sparse',
+  old_growth_pine_taiga: 'dense',
+  old_growth_spruce_taiga: 'dense',
   plains: 'sparse',
+  savanna: 'sparse',
+  savanna_plateau: 'sparse',
+  snowy_taiga: 'dense',
   sparse_jungle: 'sparse',
   swamp: 'sparse',
   sunflower_plains: 'sparse',
+  taiga: 'dense',
   windswept_forest: 'sparse',
   windswept_gravelly_hills: 'low',
   windswept_hills: 'low',
+  windswept_savanna: 'sparse',
   wooded_badlands: 'low',
 }
 
@@ -46,6 +58,12 @@ const EXPECTED_TREE_RANGES = {
   none: { density: [0, 0], height: [0, 0] },
   sparse: { density: [0.003, 0.006], height: [4, 5] },
 } as const
+
+const EXPECTED_NEW_TREE_SPECIES: Readonly<Record<string, 'spruce' | 'jungle' | 'acacia'>> = {
+  TAIGA: 'spruce', taiga: 'spruce', snowy_taiga: 'spruce', old_growth_pine_taiga: 'spruce', old_growth_spruce_taiga: 'spruce',
+  JUNGLE: 'jungle', jungle: 'jungle', sparse_jungle: 'jungle', bamboo_jungle: 'jungle',
+  SAVANNA: 'acacia', savanna: 'acacia', savanna_plateau: 'acacia', windswept_savanna: 'acacia',
+}
 
 const EXPECTED_PLACEMENT_DENSITY_RANGES = {
   dense: [0.011, 0.013],
@@ -63,6 +81,26 @@ const shouldPlaceTreeSuccessfully = (input: Parameters<typeof shouldPlaceTree>[0
 }
 
 describe('classifyBiome', () => {
+  it.effect('selects the requested tree species in taiga, jungle, and savanna variants', () =>
+    Effect.sync(() => {
+      const groups = {
+        spruce: ['TAIGA', 'taiga', 'snowy_taiga', 'old_growth_pine_taiga', 'old_growth_spruce_taiga'],
+        jungle: ['JUNGLE', 'jungle', 'sparse_jungle', 'bamboo_jungle'],
+        acacia: ['SAVANNA', 'savanna', 'savanna_plateau', 'windswept_savanna'],
+      } as const
+      for (const [species, biomes] of Object.entries(groups)) {
+        for (const biome of biomes) {
+          const result = treeConfigurationForBiome(biome)
+          expect(result._tag, biome).toBe('Success')
+          if (result._tag === 'Success') {
+            expect(result.success.species, biome).toBe(species)
+            expect(result.success.density, biome).toBeGreaterThan(0)
+          }
+        }
+      }
+    }),
+  )
+
   it.effect('is total: every climate in the unit square maps to a biome', () =>
     Effect.sync(() => {
       const roster = new Set<string>(BIOMES)
@@ -102,7 +140,7 @@ describe('classifyBiome', () => {
     }),
   )
 
-  it.effect('has a bounded oak-tree density for every concrete kernel biome', () =>
+  it.effect('has a bounded tree density for every concrete kernel biome', () =>
     Effect.sync(() => {
       expect(Object.keys(KERNEL_BIOME_TREE_DENSITY).sort()).toStrictEqual([...KERNEL_BIOMES].sort())
       for (const [biome, density] of Object.entries(KERNEL_BIOME_TREE_DENSITY)) {
@@ -110,24 +148,24 @@ describe('classifyBiome', () => {
         expect(density, `${biome} density should be a probability`).toBeGreaterThanOrEqual(0)
         expect(density, `${biome} density should be a probability`).toBeLessThanOrEqual(1)
       }
-      expect(AVAILABLE_TREE_SPECIES).toStrictEqual(['oak'])
+      expect(AVAILABLE_TREE_SPECIES).toStrictEqual(['oak', 'spruce', 'jungle', 'acacia'])
       expect(UNAVAILABLE_TREE_SPECIES).toContain('birch')
-      expect(UNAVAILABLE_TREE_SPECIES).toContain('spruce')
+      expect(UNAVAILABLE_TREE_SPECIES).not.toContain('spruce')
       expect(UNAVAILABLE_TREE_SPECIES).toContain('poplar')
     }),
   )
 
-  it.effect('maps every biome to its specified oak shape, density, and height range', () =>
+  it.effect('maps every biome to its specified tree shape, density, and height range', () =>
     Effect.sync(() => {
       for (const biome of [...BIOMES, ...KERNEL_BIOMES]) {
-        const shape = EXPECTED_OAK_SHAPE_BY_BIOME[biome] ?? 'none'
+        const shape = EXPECTED_TREE_SHAPE_BY_BIOME[biome] ?? 'none'
         const expected = EXPECTED_TREE_RANGES[shape]
         const result = treeConfigurationForBiome(biome)
 
         expect(result._tag, `${biome} must have an explicit configuration`).toBe('Success')
         if (result._tag === 'Success') {
           expect(result.success.shape, biome).toBe(shape)
-          expect(result.success.species, biome).toBe(shape === 'none' ? null : 'oak')
+          expect(result.success.species, biome).toBe(shape === 'none' ? null : EXPECTED_NEW_TREE_SPECIES[biome] ?? 'oak')
           expect(result.success.density, biome).toBeGreaterThanOrEqual(expected.density[0])
           expect(result.success.density, biome).toBeLessThanOrEqual(expected.density[1])
           expect(result.success.trunkHeightMin, biome).toBe(expected.height[0])
@@ -188,10 +226,6 @@ describe('classifyBiome', () => {
       for (const biome of [
         'birch_forest',
         'old_growth_birch_forest',
-        'taiga',
-        'old_growth_spruce_taiga',
-        'jungle',
-        'savanna',
         'dark_forest',
         'mangrove_swamp',
         'cherry_grove',
@@ -209,7 +243,7 @@ describe('classifyBiome', () => {
       const sampleArea = cellSpan * cellSpan * TREE_GRID_AREA
 
       for (const biome of [...BIOMES, ...KERNEL_BIOMES]) {
-        const shape = EXPECTED_OAK_SHAPE_BY_BIOME[biome] ?? 'none'
+        const shape = EXPECTED_TREE_SHAPE_BY_BIOME[biome] ?? 'none'
         const expectedDensity = EXPECTED_PLACEMENT_DENSITY_RANGES[shape]
         let treeCount = 0
 
@@ -246,7 +280,7 @@ describe('classifyBiome', () => {
   it.effect('chooses deterministic trunk heights inside each biome shape range', () =>
     Effect.sync(() => {
       for (const biome of [...BIOMES, ...KERNEL_BIOMES]) {
-        const shape = EXPECTED_OAK_SHAPE_BY_BIOME[biome] ?? 'none'
+        const shape = EXPECTED_TREE_SHAPE_BY_BIOME[biome] ?? 'none'
         const expected = EXPECTED_TREE_RANGES[shape]
         const result = treeConfigurationForBiome(biome)
         expect(result._tag).toBe('Success')

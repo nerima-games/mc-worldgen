@@ -114,6 +114,7 @@ import {
   goldenEntry,
   GOLDEN_SEED,
   GOLDEN_SPECS,
+  NEW_TREE_IDS,
   type GoldenFile,
   type GoldenSpec,
 } from '../scripts/golden-fixture'
@@ -347,7 +348,7 @@ describe('what backs the block digest', () => {
         ...Object.values(STRONGHOLD_BLOCK),
         ...Object.values(VILLAGE_BLOCK),
       ]
-      const declared = new Set<number>([...Object.values(BLOCK), ...ORE_IDS, ...PLANT_IDS, ...structureIds])
+      const declared = new Set<number>([...Object.values(BLOCK), ...NEW_TREE_IDS, ...ORE_IDS, ...PLANT_IDS, ...structureIds])
       declared.delete(BLOCK.OBSIDIAN)
 
       // ONE `expect` FOR 655,360 BYTES, and the loop collects rather than

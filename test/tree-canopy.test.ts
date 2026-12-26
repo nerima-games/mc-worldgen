@@ -237,6 +237,36 @@ const trees = countTrunks(region)
 const leaves = countBlock(region, BLOCK.LEAVES)
 
 describe('the canopy in generated block data', () => {
+  it.effect('generates each new tree pair deterministically within chunk boundaries', () =>
+    Effect.sync(() => {
+      const cases = [
+        { origin: { cx: 16, cz: -1 }, log: 131, leaves: 132 },
+        { origin: { cx: -2, cz: -30 }, log: 133, leaves: 134 },
+        { origin: { cx: -30, cz: -30 }, log: 135, leaves: 136 },
+      ] as const
+      for (const { origin, log, leaves: treeLeaves } of cases) {
+        const first = stitch(20260728, 3, origin)
+        const repeated = stitch(20260728, 3, origin)
+        expect(repeated.blocks).toStrictEqual(first.blocks)
+        expect(countBlock(first, log), `log ${String(log)}`).toBeGreaterThan(0)
+        expect(countBlock(first, treeLeaves), `leaves ${String(treeLeaves)}`).toBeGreaterThan(0)
+        for (let x = 0; x < first.width; x += 1) {
+          for (let z = 0; z < first.width; z += 1) {
+            for (let y = 0; y < CHUNK_HEIGHT; y += 1) {
+              if (at(first, x, z, y) !== log) continue
+              const localX = x % CHUNK_SIZE_XZ
+              const localZ = z % CHUNK_SIZE_XZ
+              expect(localX).toBeGreaterThanOrEqual(TREE_CROWN_RADIUS)
+              expect(localX).toBeLessThan(CHUNK_SIZE_XZ - TREE_CROWN_RADIUS)
+              expect(localZ).toBeGreaterThanOrEqual(TREE_CROWN_RADIUS)
+              expect(localZ).toBeLessThan(CHUNK_SIZE_XZ - TREE_CROWN_RADIUS)
+            }
+          }
+        }
+      }
+    }),
+  )
+
   /**
    * The fixture must not be empty, and it must not be thin. A forest-rich 8x8
    * region is enough overlap opportunity that the old code produced a dense

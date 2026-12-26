@@ -192,19 +192,19 @@ export const BIOME_SURFACES: Record<BiomeType, BiomeSurface> = {
   TAIGA: { filler: BLOCK.DIRT, top: BLOCK.GRASS, underwaterTop: BLOCK.GRAVEL },
 }
 
-/** Effective per-column oak probability for legacy biome IDs. */
+/** Effective per-column tree probability for legacy biome IDs. */
 export const BIOME_TREE_DENSITY: Record<BiomeType, number> = {
   BEACH: 0,
   DESERT: 0,
   FLOWER_FOREST: 0.012,
   FOREST: 0.012,
-  JUNGLE: 0,
+  JUNGLE: 0.012,
   MOUNTAINS: 0.003,
   OCEAN: 0,
   PLAINS: 0.006,
   RIVER: 0,
-  SAVANNA: 0,
+  SAVANNA: 0.006,
   SNOW: 0,
   SWAMP: 0.006,
-  TAIGA: 0,
+  TAIGA: 0.012,
 }
