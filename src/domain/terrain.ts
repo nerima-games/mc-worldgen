@@ -624,9 +624,11 @@ const plantTreeForColumn = (
   const surfaceY = columnSurfaceY(context, lx, lz)
   const worldX = context.minBlockX + lx
   const worldZ = context.minBlockZ + lz
-  const cellX = cellOf(blockAxisFromKnownSafeInteger(worldX))
-  const cellZ = cellOf(blockAxisFromKnownSafeInteger(worldZ))
-  const candidate = treeCandidateForCell(candidates, cellX, cellZ)
+  const candidate = treeCandidateForCell(
+    candidates,
+    cellOf(blockAxisFromKnownSafeInteger(worldX)),
+    cellOf(blockAxisFromKnownSafeInteger(worldZ)),
+  )
   if (
     shouldPlaceTreeWithKnownConfiguration(
       {
