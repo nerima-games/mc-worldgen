@@ -91,6 +91,7 @@ import type { OverworldTerrainResultSampler, OverworldTerrainSample } from './st
 import {
   TREE_CROWN_RADIUS,
   type TreeBiomeConfiguration,
+  type TreeCandidate,
   type TreeSpecies,
   cellOf,
   shouldPlaceTreeWithKnownConfiguration,
@@ -596,6 +597,7 @@ const plantTreeForColumn = (
   lx: number,
   lz: number,
   configuration: TreeBiomeConfiguration,
+  candidates: Map<number, Map<number, TreeCandidate>>,
 ): void => {
   if (configuration.species === null) {
     return
@@ -603,10 +605,18 @@ const plantTreeForColumn = (
   const surfaceY = columnSurfaceY(context, lx, lz)
   const worldX = context.minBlockX + lx
   const worldZ = context.minBlockZ + lz
-  const candidate = treeCellCandidate(
-    cellOf(blockAxisFromKnownSafeInteger(worldX)),
-    cellOf(blockAxisFromKnownSafeInteger(worldZ)),
-  )
+  const cellX = cellOf(blockAxisFromKnownSafeInteger(worldX))
+  const cellZ = cellOf(blockAxisFromKnownSafeInteger(worldZ))
+  let candidatesAtX = candidates.get(cellX)
+  if (candidatesAtX === undefined) {
+    candidatesAtX = new Map()
+    candidates.set(cellX, candidatesAtX)
+  }
+  let candidate = candidatesAtX.get(cellZ)
+  if (candidate === undefined) {
+    candidate = treeCellCandidate(cellX, cellZ)
+    candidatesAtX.set(cellZ, candidate)
+  }
   if (
     shouldPlaceTreeWithKnownConfiguration(
       {
@@ -625,10 +635,11 @@ const plantTreeForColumn = (
 }
 
 const plantTreesPass = (context: ChunkGenerationContext): void => {
+  const candidates = new Map<number, Map<number, TreeCandidate>>()
   for (let lx = 0; lx < CHUNK_SIZE_XZ; lx += AXIS_STEP) {
     for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += AXIS_STEP) {
       const biome = readRequired(context.biomes, columnIndexForKnownLocalRange(lx, lz))
-      plantTreeForColumn(context, lx, lz, treeConfigurationForKnownBiome(biome))
+      plantTreeForColumn(context, lx, lz, treeConfigurationForKnownBiome(biome), candidates)
     }
   }
 }
