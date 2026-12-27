@@ -592,6 +592,25 @@ const generateColumns = (
   }
 }
 
+const treeCandidateForCell = (
+  candidates: Map<number, Map<number, TreeCandidate>>,
+  cellX: ReturnType<typeof cellOf>,
+  cellZ: ReturnType<typeof cellOf>,
+): TreeCandidate => {
+  let candidatesAtX = candidates.get(cellX)
+  if (!candidatesAtX) {
+    candidatesAtX = new Map()
+    candidates.set(cellX, candidatesAtX)
+  }
+  const cached = candidatesAtX.get(cellZ)
+  if (cached) {
+    return cached
+  }
+  const candidate = treeCellCandidate(cellX, cellZ)
+  candidatesAtX.set(cellZ, candidate)
+  return candidate
+}
+
 const plantTreeForColumn = (
   context: ChunkGenerationContext,
   lx: number,
@@ -607,16 +626,7 @@ const plantTreeForColumn = (
   const worldZ = context.minBlockZ + lz
   const cellX = cellOf(blockAxisFromKnownSafeInteger(worldX))
   const cellZ = cellOf(blockAxisFromKnownSafeInteger(worldZ))
-  let candidatesAtX = candidates.get(cellX)
-  if (candidatesAtX === undefined) {
-    candidatesAtX = new Map()
-    candidates.set(cellX, candidatesAtX)
-  }
-  let candidate = candidatesAtX.get(cellZ)
-  if (candidate === undefined) {
-    candidate = treeCellCandidate(cellX, cellZ)
-    candidatesAtX.set(cellZ, candidate)
-  }
+  const candidate = treeCandidateForCell(candidates, cellX, cellZ)
   if (
     shouldPlaceTreeWithKnownConfiguration(
       {
