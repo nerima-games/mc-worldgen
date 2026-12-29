@@ -656,12 +656,22 @@ const plantTreesPass = (context: ChunkGenerationContext): void => {
   }
 }
 
-const plantSpecialVegetationPass = (context: ChunkGenerationContext): void => {
+type GroundCoverCandidate = {
+  readonly lx: number
+  readonly lz: number
+  readonly surfaceY: number
+  readonly biome: BiomeType
+}
+
+const plantSpecialVegetationPass = (context: ChunkGenerationContext): ReadonlyArray<GroundCoverCandidate> => {
+  const candidates: Array<GroundCoverCandidate> = []
   for (let lx = 0; lx < CHUNK_SIZE_XZ; lx += AXIS_STEP) {
     for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += AXIS_STEP) {
       const surfaceY = columnSurfaceY(context, lx, lz)
       const biome = columnBiome(context, lx, lz)
       const waterLevel = columnWaterLevel(context, lx, lz) ?? context.levels.seaLevel
+      const worldX = context.minBlockX + lx
+      const worldZ = context.minBlockZ + lz
 
       plantSpecialVegetation({
         biome,
@@ -671,11 +681,15 @@ const plantSpecialVegetationPass = (context: ChunkGenerationContext): void => {
         seed: context.seed,
         surfaceY,
         waterLevel,
-        worldX: context.minBlockX + lx,
-        worldZ: context.minBlockZ + lz,
+        worldX,
+        worldZ,
       })
+      if (shouldPlaceGroundPlant({ biome, seed: context.seed, surfaceY, worldX, worldZ })) {
+        candidates.push({ biome, lx, lz, surfaceY })
+      }
     }
   }
+  return candidates
 }
 
 /**
@@ -686,28 +700,20 @@ const plantSpecialVegetationPass = (context: ChunkGenerationContext): void => {
  * own tree was considered would make the tree's first log overwrite it, and
  * the flower would vanish depending on iteration order.
  */
-const plantGroundCoverPass = (context: ChunkGenerationContext): void => {
-  for (let lx = 0; lx < CHUNK_SIZE_XZ; lx += AXIS_STEP) {
-    for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += AXIS_STEP) {
-      const surfaceY = columnSurfaceY(context, lx, lz)
-      const biome = columnBiome(context, lx, lz)
+const plantGroundCoverPass = (context: ChunkGenerationContext, candidates: ReadonlyArray<GroundCoverCandidate>): void => {
+  for (const { biome, lx, lz, surfaceY } of candidates) {
+    if (canPlaceGroundPlantAt(context.blocks, lx, surfaceY, lz)) {
       const wx = context.minBlockX + lx
       const wz = context.minBlockZ + lz
-
-      if (
-        shouldPlaceGroundPlant({ biome, seed: context.seed, surfaceY, worldX: wx, worldZ: wz }) &&
-        canPlaceGroundPlantAt(context.blocks, lx, surfaceY, lz)
-      ) {
-        plantGroundCover(context.blocks, { lx, lz, surfaceY }, groundPlantAt(context.seed, wx, wz, biome))
-      }
+      plantGroundCover(context.blocks, { lx, lz, surfaceY }, groundPlantAt(context.seed, wx, wz, biome))
     }
   }
 }
 
 const decorateChunk = (context: ChunkGenerationContext): void => {
   plantTreesPass(context)
-  plantSpecialVegetationPass(context)
-  plantGroundCoverPass(context)
+  const candidates = plantSpecialVegetationPass(context)
+  plantGroundCoverPass(context, candidates)
 }
 
 type TerrainSampleResult = Result.Result<OverworldTerrainSample, TerrainGenerationError>
