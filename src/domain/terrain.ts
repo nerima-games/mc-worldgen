@@ -663,29 +663,26 @@ type GroundCoverCandidate = {
   readonly biome: BiomeType
 }
 
+const decorateColumn = (context: ChunkGenerationContext, lx: number, lz: number): GroundCoverCandidate | null => {
+  const surfaceY = columnSurfaceY(context, lx, lz)
+  const biome = columnBiome(context, lx, lz)
+  const waterLevel = columnWaterLevel(context, lx, lz) ?? context.levels.seaLevel
+  const worldX = context.minBlockX + lx
+  const worldZ = context.minBlockZ + lz
+  plantSpecialVegetation({ biome, blocks: context.blocks, lx, lz, seed: context.seed, surfaceY, waterLevel, worldX, worldZ })
+  if (shouldPlaceGroundPlant({ biome, seed: context.seed, surfaceY, worldX, worldZ })) {
+    return { biome, lx, lz, surfaceY }
+  }
+  return null
+}
+
 const plantSpecialVegetationPass = (context: ChunkGenerationContext): ReadonlyArray<GroundCoverCandidate> => {
   const candidates: Array<GroundCoverCandidate> = []
   for (let lx = 0; lx < CHUNK_SIZE_XZ; lx += AXIS_STEP) {
     for (let lz = 0; lz < CHUNK_SIZE_XZ; lz += AXIS_STEP) {
-      const surfaceY = columnSurfaceY(context, lx, lz)
-      const biome = columnBiome(context, lx, lz)
-      const waterLevel = columnWaterLevel(context, lx, lz) ?? context.levels.seaLevel
-      const worldX = context.minBlockX + lx
-      const worldZ = context.minBlockZ + lz
-
-      plantSpecialVegetation({
-        biome,
-        blocks: context.blocks,
-        lx,
-        lz,
-        seed: context.seed,
-        surfaceY,
-        waterLevel,
-        worldX,
-        worldZ,
-      })
-      if (shouldPlaceGroundPlant({ biome, seed: context.seed, surfaceY, worldX, worldZ })) {
-        candidates.push({ biome, lx, lz, surfaceY })
+      const candidate = decorateColumn(context, lx, lz)
+      if (candidate !== null) {
+        candidates.push(candidate)
       }
     }
   }
