@@ -1,5 +1,11 @@
 # @nerima-games/mc-worldgen
 
+## 0.17.1
+
+### Patch Changes
+
+- Reuse tree placement candidates within each generated chunk.
+
 ## 0.17.0
 
 ### Minor Changes
